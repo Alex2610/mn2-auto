@@ -44,6 +44,21 @@ Servono anche `gcc`, `openssl` e `ffmpeg`.
 | `samples/cp_auth`, `samples/cp_probe` | I programmi di prova di CarPlay, con le domande |
 | `decoder/`, `tools/`, `include/`, `ordinals/` | Decoder H.264, compilatore, emulatore, dichiarazioni |
 
+## ☕ Sostieni il progetto
+
+Se questo progetto ti è utile, puoi [offrirmi un caffè su Ko-fi](https://ko-fi.com/alex2610).
+
+La parte CarPlay deve molto ai progetti elencati in [NOTICE.md](NOTICE.md). Puoi sostenere direttamente alcuni dei loro autori:
+
+- **Lasse Heitgres**, autore di [LIVI](https://github.com/f-io/LIVI): [GitHub Sponsors](https://github.com/sponsors/f-io) o [PayPal](https://paypal.me/fiodev)
+- **zukica**, autore di [Entrynav2-wired-carplay-no-wifi-port](https://github.com/zukica/Entrynav2-wired-carplay-no-wifi-port): [Ko-fi](https://ko-fi.com/zukica)
+
+Compilatore, emulatore e decoder vengono da [window-ce-mips-carplay-starter](https://github.com/cluth17/window-ce-mips-carplay-starter) di [cluth17](https://github.com/cluth17). Non abbiamo trovato un link pubblico per donazioni a cluth17 o agli altri autori elencati in NOTICE.md. Puoi comunque sostenerli con una stella o un contributo ai loro progetti. Se conosci un link, apri una segnalazione e lo aggiungeremo qui.
+
+Android Auto è stato imparato da [aasdk](https://github.com/opencardev/aasdk) di opencardev e [openauto-prodigy](https://github.com/mrmees/openauto-prodigy) di mrmees: anche per loro nessun link pubblico trovato.
+
+Nessuno di questi autori partecipa a questo progetto.
+
 ## Licenza
 
 [GPL 3.0](LICENSE) (`GPL-3.0-only`). Crediti e parti MIT in [NOTICE.md](NOTICE.md). Nasce da [MN2-carplay](https://github.com/Alex2610/MN2-carplay) e [window-ce-mips-carplay-starter](https://github.com/Alex2610/window-ce-mips-carplay-starter).

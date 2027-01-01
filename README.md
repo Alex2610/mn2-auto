@@ -18,4 +18,21 @@ For the Renault MediaNav Evolution head unit, software 9.1.3 (Windows CE 6, MIPS
 
 `./pacchetto.sh` builds everything and prepares the files for the stick (needs a clang with MIPS, on macOS `brew install llvm`). The [guide](docs/INSTALLAZIONE.it.md) is in Italian; an English build of the texts is made with `XFLAGS=-DAA_ENGLISH ./pacchetto.sh`. Android Auto needs `aa_cert.pem` and `aa_key.pem`, which are **not in here** and must not be added. Tests on a computer: `cp/test/test_*.py`.
 
+## ☕ Support the project
+
+If this project is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/alex2610).
+
+The CarPlay part owes a lot to the projects listed in [NOTICE.md](NOTICE.md). You can support some of their authors directly:
+
+- **Lasse Heitgres**, author of [LIVI](https://github.com/f-io/LIVI): [GitHub Sponsors](https://github.com/sponsors/f-io) or [PayPal](https://paypal.me/fiodev)
+- **zukica**, author of [Entrynav2-wired-carplay-no-wifi-port](https://github.com/zukica/Entrynav2-wired-carplay-no-wifi-port): [Ko-fi](https://ko-fi.com/zukica)
+
+The compiler tools, emulator and decoder come from [window-ce-mips-carplay-starter](https://github.com/cluth17/window-ce-mips-carplay-starter) by [cluth17](https://github.com/cluth17). We have not found a public donation link for cluth17 or the other authors in NOTICE.md. You can still support them with a star or a contribution to their projects. If you know of a link, please open an issue and it will be added here.
+
+Android Auto was learned from [aasdk](https://github.com/opencardev/aasdk) by opencardev and [openauto-prodigy](https://github.com/mrmees/openauto-prodigy) by mrmees: no public donation link found for them either.
+
+None of these authors is involved in this project.
+
+## Licence
+
 Licence: [GPL 3.0](LICENSE) (`GPL-3.0-only`). Credits and the MIT parts are in [NOTICE.md](NOTICE.md). It grew out of [MN2-carplay](https://github.com/Alex2610/MN2-carplay) and [window-ce-mips-carplay-starter](https://github.com/Alex2610/window-ce-mips-carplay-starter).
