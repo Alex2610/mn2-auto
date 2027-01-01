@@ -1,0 +1,50 @@
+# Android Auto + CarPlay: installazione
+
+Versione 1 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
+
+## Preparare la chiavetta
+
+1. Usa una chiavetta **vuota** (FAT32). Non quella di Android Auto.
+2. Copia tutti i file dello zip nella cartella principale, non in una sottocartella.
+3. Se Android Auto non è già installato nell'autoradio, aggiungi i tuoi `aa_cert.pem` e `aa_key.pem`. Se è installato, il programma li prende da lì.
+
+## Installare
+
+1. Spegni del tutto l'autoradio e riaccendila, senza telefoni collegati.
+2. Inserisci la chiavetta. L'installazione parte da sola. Se non succede, avvia `mn2_button.exe`.
+3. Rispondi alle domande:
+   - **Copio nella memoria?** Sì.
+   - **Pulsante all'accensione?** Sì per averlo sempre. Prende il posto di quello di Android Auto, che viene conservato.
+   - **Partono da soli?** Sì: basta collegare il telefono. Da quel momento le funzioni iPod dell'autoradio non vedono più l'iPhone via cavo. No: prima tocchi il pulsante.
+4. Aspetta "Fatto", togli la chiavetta.
+
+Per cambiare una risposta, avvia di nuovo `mn2_button.exe` dalla chiavetta e scegli "aggiorna".
+
+## Usare
+
+- **Collega il telefono sbloccato.** L'iPhone apre CarPlay, un telefono Android con il debug USB apre Android Auto.
+- Se era già collegato all'accensione o quando tocchi il pulsante, scollegalo e ricollegalo.
+- **Primo iPhone:** tocca Autorizza, metti il codice, poi Consenti. Una volta sola per ogni iPhone. Le chiavi che hai già restano valide.
+- **Chiudere:** tieni premuto 3 secondi l'angolo in alto a sinistra. Per riaprire, scollega e ricollega il telefono.
+- **Cavo staccato:** se il telefono torna entro dieci secondi la sessione riprende. Se torna dopo, riparte da sola finché il pulsante è attivo.
+- **Pulsante:** si trascina. Tenuto premuto 3 secondi si chiude.
+
+## Tornare indietro
+
+- **Subito:** spegni e riaccendi l'autoradio. I driver USB restano in memoria solo fino allo spegnimento.
+- **Togliere tutto:** avvia `mn2_rimuovi.exe` dalla chiavetta. Toglie solo i nostri file, rimette l'avvio di Android Auto e chiede se cancellare anche le chiavi di CarPlay.
+- Dopo cinque avvii di fila finiti male il pulsante non si presenta più da solo.
+
+## Che cosa viene scritto
+
+| Dove | Che cosa |
+|---|---|
+| `\Storage Card4\MN2Auto` | I programmi, le impostazioni e i rapporti |
+| `\Storage Card\iTaskMgr.exe` | Il piccolo avvio, solo se rispondi Sì. In fabbrica questo file non c'è |
+| `\Storage Card4\cp_pair.bin`, `cp_id.bin`, `cp_phone.bin` | Le chiavi di CarPlay, come nelle prove precedenti |
+
+Nessun file Renault viene sostituito. Il programma ne controlla dieci prima e dopo, e scrive il risultato in `mn2_controllo.txt` sulla chiavetta. La cartella `AndroidAuto` non viene toccata.
+
+## Rapporti
+
+Dopo una prova inserisci di nuovo la chiavetta: `cp_report.txt`, `aa_report.txt` e `mn2_report.txt` vengono copiati da soli. Possono contenere dati personali: non pubblicarli. **Non mandare mai a nessuno `cp_pair.bin`**: contiene una chiave privata che apre l'accesso al tuo iPhone.

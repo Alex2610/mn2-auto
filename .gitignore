@@ -1,0 +1,32 @@
+build/
+__pycache__/
+.venv/
+.DS_Store
+# never publish keys or recordings
+*.pem
+*.key
+rsakey.h
+*.h264
+*.mp4
+aa_dump.bin
+aa_report.txt
+chiavetta/
+stick_english/
+aa_controllo.txt
+aa_check.txt
+installati.txt
+aa_mic_*
+
+# private key and trust of an iPhone (cp_auth)
+cp_pair.bin
+cp_auth*.txt
+cp_id.bin
+cp_phone.bin
+
+# this project
+pacchetto/
+*.zip
+cp_report*.txt
+mn2_report.txt
+mn2_controllo.txt
+mn2_check.txt
