@@ -26,7 +26,9 @@ class U(Emu):
     def host(self, n): return os.path.join(self.d, n.strip("\\").replace("\\", "/"))
     def api_GetModuleFileNameW(self, a): self.put(a(1), self.me); return len(self.me)
     def api_MessageBoxW(self, a):
-        s = self.wstr(a(1)); self.boxes.append(s); q = a(3) & 15
+        s = self.wstr(a(1)); q = a(3) & 15
+        if s.startswith("Lingua"): self.asked += 1; return Wait(ms=50, value=7 if self.english else 6)
+        self.boxes.append(s)
         return Wait(ms=50, value=1 if not q else 7 if any(x in s for x in self.no) else 6)
     def api_DeleteFileW(self, a): p = self.host(self.wstr(a(0))); r = os.path.isfile(p); r and os.remove(p); return int(r)
     def api_RemoveDirectoryW(self, a):
@@ -62,7 +64,7 @@ class U(Emu):
         elif c == 0x222020: assert not i and a(5) == 484; n = len(self.log); q = [0] * 120; [q.__setitem__(slice(k % 24 * 5, k % 24 * 5 + 5), x) for k, x in enumerate(self.log)]; self.w32(o, n, *q)
         else: raise AssertionError(hex(c))
         return 1
-    log, aadv = (), 0x60000
+    log, aadv, asked, english = (), 0x60000, 0, False
     def api_PeekMessageW(self, a):
         while self.script and self.now() >= self.script[0][0]: self.script.pop(0)[1](self)
         return super().api_PeekMessageW(a)
@@ -70,6 +72,7 @@ def tap(e): w = next(h for h, x in e.windows.items() if x["w"] == 76); e.posted 
 def iph(on): return lambda e: e.cp.update(here=on, change=e.cp["change"] + 1)
 def droid(k): return lambda e: e.aa.update(kind=k, change=e.aa["change"] + 1)
 def stop(e): w = next(h for h, x in e.windows.items() if x["w"] == 76); e.posted.append((w, 0x10, 0, 0))
+class Eng(U): english = True
 def button(d, script, cmd="", **k): e = U(d, "\\Storage Card4\\MN2Auto\\mn2_button.exe", cmd, script=script, **k); e.code = e.run(200); return e
 def stick(d, name, **k): e = U(d, "\\STICK\\" + name, **k); e.code = e.run(200); return e
 bad = 0
@@ -85,7 +88,7 @@ if __name__ == "__main__":
     for n in ("cp_report.txt", "aa_report.txt"): open(f"{d}/{H}/{n}", "w").write("last run")
     os.rename(d + "/STICK/mn2_button.exe", d + "/STICK/ULC2_recovery.exe"); shutil.copy(d + "/STICK/ULC2_recovery.exe", d + "/STICK/mn2_button.exe"); e = stick(d, "ULC2_recovery.exe")
     check("the unit starts the stick by itself, nothing new: no question, reports on the stick", e.code == 0 and not e.boxes and e.started == ["mn2_button.exe"] and open(d + "/STICK/cp_report.txt").read() == "last run", e)
-    open(d + "/STICK/cp_run.exe", "ab").write(b"new"); e = stick(d, "ULC2_recovery.exe", no=["Tolgo il vecchio"]); check("an update keeps certificate and old start", e.code == 0 and open(f"{d}/{H}/cp_run.exe", "rb").read()[-3:] == b"new" and tree(d)[H + "/aa_key.pem"] == b"KEY" and tree(d)[H + "/avvio_di_prima.exe"] == OLDBOOT and tree(d)[BOOT] == rd("mn2_boot.exe") and "versione 4" in e.boxes[0] and "Tengo" in e.boxes[1] and H + "/da_solo.on" in tree(d) and len(e.boxes) == 4, e)
+    open(d + "/STICK/cp_run.exe", "ab").write(b"new"); e = stick(d, "ULC2_recovery.exe", no=["Tolgo il vecchio"]); check("an update keeps certificate and old start", e.code == 0 and open(f"{d}/{H}/cp_run.exe", "rb").read()[-3:] == b"new" and tree(d)[H + "/aa_key.pem"] == b"KEY" and tree(d)[H + "/avvio_di_prima.exe"] == OLDBOOT and tree(d)[BOOT] == rd("mn2_boot.exe") and "versione 5" in e.boxes[0] and "Tengo" in e.boxes[1] and H + "/da_solo.on" in tree(d) and len(e.boxes) == 4, e)
     e = button(d, [(40000, iph(1)), (48000, iph(0)), (52000, iph(1)), (60000, stop)], "boot"); tr = e.trace
     check("at power on: loads both drivers, an iPhone starts CarPlay, again when it comes back", e.code == 0 and sorted(e.loaded) == ["AAD", "CPD"] and e.started == ["cp_run.exe"] * 2 and tr[0][0] < 43000 and not e.boxes, e)
     e = button(d, [(8000, iph(1)), (40000, stop)]); check("CarPlay over, iPhone still there: not again by itself", e.started == ["cp_run.exe"], e)
@@ -102,15 +105,19 @@ if __name__ == "__main__":
     check("remove: Android Auto's start is back, strange files stay", e.code == 0 and now[BOOT] == OLDBOOT and [k for k in now if k.startswith(H)] == [H + "/mine.txt"] and CARD + "/cp_phone.bin" not in now and CARD + "/cp_id.bin" not in now and now[CARD + "/cp_pair.bin"] == b"not ours" and all(now[k] == v for k, v in was.items() if "cp_" not in k and "STICK" not in k), e, list(now))
     d = unit(old=False); e = stick(d, "mn2_button.exe", no=["da soli"]); now = tree(d); check("no certificate anywhere: says so, CarPlay alone is installed", any("aa_cert" in b for b in e.boxes) and H + "/cp_run.exe" in now and H + "/aa_key.pem" not in now and H + "/da_solo.on" not in now and now[BOOT] == rd("mn2_boot.exe"), e, list(now))
     e = button(d, [(8000, iph(1)), (9000, iph(0)), (12000, tap), (15000, lambda x: x.trace.append(len(x.windows))), (20000, iph(1)), (30000, stop)]); check("not by itself: drivers only after a tap, then it waits for the phone", e.trace[0] == 2 and e.trace[1][0] > 20000 and e.started == ["cp_run.exe"], e)
-    e = stick(d, "mn2_remove.exe", no=["chiavi"]); now = tree(d); check("remove, keys stay", CARD + "/cp_phone.bin" in now and not any(k.startswith(H) for k in now) and not os.path.exists(d + "/" + H) and BOOT not in now, e, list(now))
+    e = stick(d, "mn2_remove.exe", no=["CarPlay keys"]); now = tree(d); check("remove, keys stay", CARD + "/cp_phone.bin" in now and not any(k.startswith(H) for k in now) and not os.path.exists(d + "/" + H) and BOOT not in now, e, list(now))
     d = unit(); e = stick(d, "mn2_button.exe"); now = tree(d); check("the old Android Auto is replaced: all of it gone, its certificate moved", not any("AndroidAuto" in k for k in now) and not os.path.exists(f"{d}/{CARD}/AndroidAuto") and now[H + "/aa_key.pem"] == b"KEY" and now[BOOT] == rd("mn2_boot.exe") and H + "/avvio_di_prima.exe" not in now and CARD + "/cp_phone.bin" in now, e, list(now))
-    p = f"{d}/{H}/mn2_button.exe"; x = open(p, "rb").read(); assert x.count(b"MN2-AUTO-VERSION 4.") == 1
+    p = f"{d}/{H}/mn2_button.exe"; x = open(p, "rb").read(); assert x.count(b"MN2-AUTO-VERSION 5.") == 1
     def older(new):
         open(p, "wb").write(new); l = f"{d}/{H}/installati.txt"; t = open(l, "rb").read().split(b"\r\n"); open(l, "wb").write(b"\r\n".join(b"%08x mn2_button.exe" % zlib.crc32(new) if q.endswith(b"mn2_button.exe") else q for q in t))
     class Old(U): aadv = 0x50000
-    older(x.replace(b"MN2-AUTO-VERSION 4.", b"MN2-AUTO-VERS??? 4.")); e = Old(d, "\\STICK\\ULC2_recovery.exe"); e.loaded = ["AAD"]; e.code = e.run(200); check("version 2 is updated, with its driver still in memory: switch off and on", e.code == 0 and "versione 1 o 2" in e.boxes[0] and "Aggiorno alla versione 4" in e.boxes[0] and "SPEGNI" in e.boxes[-1] and open(p, "rb").read() == x and len(e.boxes) == 3, e)
-    older(x.replace(b"VERSION 4.", b"VERSION 12.").replace(b"12..", b"12.")[:len(x)]); e = stick(d, "mn2_button.exe", no=["piu' vecchia"]); check("a newer one is there: warns, and No changes nothing", "versione 12" in e.boxes[0] and len(e.boxes) == 1 and b"VERSION 12" in open(p, "rb").read(), e)
+    older(x.replace(b"MN2-AUTO-VERSION 5.", b"MN2-AUTO-VERS??? 5.")); e = Old(d, "\\STICK\\ULC2_recovery.exe"); e.loaded = ["AAD"]; e.code = e.run(200); check("version 2 is updated, with its driver still in memory: switch off and on", e.code == 0 and "versione 1 o 2" in e.boxes[0] and "Aggiorno alla versione 5" in e.boxes[0] and "SPEGNI" in e.boxes[-1] and open(p, "rb").read() == x and len(e.boxes) == 3, e)
+    older(x.replace(b"VERSION 5.", b"VERSION 12.").replace(b"12..", b"12.")[:len(x)]); e = stick(d, "mn2_button.exe", no=["piu' vecchia"]); check("a newer one is there: warns, and No changes nothing", "versione 12" in e.boxes[0] and len(e.boxes) == 1 and b"VERSION 12" in open(p, "rb").read(), e)
     d = unit(); open(f"{d}/{CARD}/AndroidAuto/aa_run.exe", "w").write("changed"); open(d + "/STICK/aa_key.pem", "w").write("OTHER"); open(d + "/STICK/aa_cert.pem", "w").write("CERT"); e = stick(d, "mn2_button.exe"); now = tree(d, CARD + "/AndroidAuto"); check("a changed file and another certificate of the old one stay", sorted(k.split("/")[-1] for k in now) == ["aa_key.pem", "aa_run.exe", "avvio.on", "installati.txt"] and "resta qualche file" in e.boxes[-1], e, list(now))
+    d = unit(); e = Eng(d, "\\STICK\\mn2_button.exe"); e.code = e.run(200); it = ("Nell", "Installo", "Tolgo", "Togli", "Fatto", "quando", "accensione")
+    check("English", e.code == 0 and e.asked == 1 and os.path.exists(f"{d}/{H}/english.on") and "Install" in e.boxes[0] and "Done" in e.boxes[-1] and not any(w in b for b in e.boxes for w in it) and os.path.exists(d + "/STICK/mn2_check.txt"), e)
+    e = Eng(d, "\\STICK\\mn2_button.exe", no=["Keep the present"]); e.english = False; e.code = e.run(200); check("... and back to Italian, together with the other settings", e.asked == 1 and "Install again" in e.boxes[0] and "Fatto" in e.boxes[-1] and not os.path.exists(f"{d}/{H}/english.on"), e)
+    e = stick(d, "mn2_remove.exe"); check("mn2_remove.exe speaks English, and takes everything", "Remove" in e.boxes[0] and not os.path.exists(f"{d}/{H}"), e)
     d = unit(); e = stick(d, "mn2_button.exe", no=["Installo"]); check("No: nothing is written", tree(d)[BOOT] == OLDBOOT and not os.path.exists(f"{d}/{H}") and len(e.boxes) == 1, e)
     d = unit(); e = stick(d, "mn2_button.exe", no=["all'accensione", "Tolgo il vecchio"]); now = tree(d); check("no button at power on: Android Auto's own stays", now[BOOT] == OLDBOOT and H + "/avvio_di_prima.exe" not in now, e, list(now))
     d = unit(old=False); os.makedirs(d + "/" + H); open(f"{d}/{H}/a", "w"); e = stick(d, "mn2_button.exe"); check("a folder of that name that is not ours is left alone", set(os.listdir(d + "/" + H)) == {"a"}, e)

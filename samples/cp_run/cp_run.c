@@ -54,14 +54,14 @@ int entry(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
     if (!(me[0] == '\\' && (me[1] | 32) == 't' && (me[2] | 32) == 'e' && (me[3] | 32) == 'm' && (me[4] | 32) == 'p' && me[5] == '\\')) {
         for (i = 0; me[i]; i++) if (me[i] == '\\') last = i;
         for (i = 0; i <= last; i++) from[i] = me[i];
-        from[i] = 0; if (FindWindowW(L"StarterCP", NULL)) TerminateProcess(CE_CURPROC, 0);
+        from[i] = 0; { WCHAR q[MAX_PATH]; join(q, from, L"english.on"); if (GetFileAttributesW(q) != 0xffffffffu) in_english = 1; } if (FindWindowW(L"StarterCP", NULL)) TerminateProcess(CE_CURPROC, 0);
         if (open1()) CloseHandle(usb); else { join(a, from, DRV); if (!copy(a, L"\\Temp\\cpdrv.dll")) { ask(TR(L"Manca " DRV, DRV L" is missing"), MB_OK); TerminateProcess(CE_CURPROC, 1); } }
         if (!copy(me, L"\\Temp\\" EXE) || !CreateProcessW(L"\\Temp\\" EXE, from, NULL, NULL, FALSE, 0, NULL, NULL, NULL, &pi)) ask(TR(L"cp_run.exe non parte", L"cp_run.exe does not start"), MB_OK);
         TerminateProcess(CE_CURPROC, 0);
     }
     if (cmd && cmd[0] >= '2' && cmd[0] <= '6') { again = cmd[0] - '0'; cmd++; }
     for (i = 0; cmd && cmd[i] && i < MAX_PATH - 24; i++) from[i] = cmd[i];
-    from[i] = 0; join(a, from, L"cp_diario.txt"); want_log = GetFileAttributesW(a) != 0xffffffffu;
+    from[i] = 0; { WCHAR q[MAX_PATH]; join(q, from, L"english.on"); if (GetFileAttributesW(q) != 0xffffffffu) in_english = 1; } join(a, from, L"cp_diario.txt"); want_log = GetFileAttributesW(a) != 0xffffffffu;
     rpt_open("cp", me, REP); line(NAME __DATE__ ")"); if (again) linen(TR("ripresa, volta", "taken up again, time"), (u32)again);
     if (!view_open(inst)) { ask(TR(L"Memoria finita: spegni e riaccendi l'autoradio", L"Out of memory: switch the unit off and on"), MB_OK); TerminateProcess(CE_CURPROC, 1); }
     h = CreateThread(NULL, 0x40000, run, NULL, 0x10000, &id); if (h) { CeSetThreadPriority(h, 250); view_run(h); }

@@ -35,7 +35,7 @@ static void net_ask(CpMsg *m) {                                                 
     for (i = 0; i < 32; i++) { t[2 * i] = h[id_pub[i] >> 4]; t[2 * i + 1] = h[id_pub[i] & 15]; } t[64] = 0; cpg_str(m, 4, t); cpg_str(m, 5, SOURCE_VERSION);
 }
 static void net_sums(void) {
-    static CpdTrace tr; static const char *const who[] = {" usbmux OUT ", " usbmux IN ", TR(" rete IN ", " net IN "), TR(" rete OUT ", " net OUT ")}; int i; u32 k; if (!net_on) return;
+    static CpdTrace tr; const char *const who[] = {" usbmux OUT ", " usbmux IN ", TR(" rete IN ", " net IN "), TR(" rete OUT ", " net OUT ")}; int i; u32 k; if (!net_on) return;
     linen(TR("notifiche arrivate", "notifications that came"), notes); linex(TR("notifiche, errore", "notifications, error"), note_err);
     { u32 q; for (q = 0; q < notes && q < 8; q++) { rpt_s("  "); rpt_u(*(u32 *)note[q] - net_t0); rpt_s(" ms: "); rpt_b(note[q] + 4, 16); rpt_nl(); } }
     rpt_s(TR("fini non viste/perse:", "ends not noticed/lost:")); for (i = 0; i < 4; i++) { rpt_s(who[i]); rpt_u(kk.saved[i]); rpt_s("/"); rpt_u(kk.linked[i]); } rpt_nl(); linen(TR("inviti inviati", "invitations sent"), asked_n);

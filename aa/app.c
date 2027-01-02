@@ -6,6 +6,7 @@
 #include "report.h"
 #include "aadrv.h"
 #include "aap.h"
+#define LANG_HERE
 #include "lang.h"
 #include "aa_tls.h"
 #include "source.h"
@@ -654,7 +655,7 @@ int entry(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show_) {
     if (!(me[0] == '\\' && (me[1] | 32) == 't' && (me[2] | 32) == 'e' && (me[3] | 32) == 'm' && (me[4] | 32) == 'p' && me[5] == '\\')) {     /* first life: on the stick */
         PROCESS_INFORMATION pi; for (i = 0; me[i]; i++) if (me[i] == '\\') last = i;
         for (i = 0; i <= last; i++) from[i] = me[i];
-        from[i] = 0;
+        from[i] = 0; { WCHAR q[MAX_PATH]; join(q, from, L"english.on"); if (GetFileAttributesW(q) != 0xffffffffu) in_english = 1; }
         if (!loaded() && !bring(L"aadrv.dll", TR(L" (vedi LEGGIMI)", L" (see the guide)"))) TerminateProcess(CE_CURPROC, 1);
 #ifndef AA_CABLE_ONLY
         if (!bring(L"aa_cert.pem", TR(L" (vedi LEGGIMI)", L" (see the guide)")) || !bring(L"aa_key.pem", TR(L" (vedi LEGGIMI)", L" (see the guide)"))) TerminateProcess(CE_CURPROC, 1);
@@ -666,9 +667,9 @@ int entry(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show_) {
     }
     if (cmd && cmd[0] >= '2' && cmd[0] <= '6') { again = cmd[0] - '0'; cmd++; }
     for (i = 0; cmd && cmd[i] && i < MAX_PATH - 20; i++) from[i] = cmd[i];
-    from[i] = 0; home = starts(from, HOME); t_begin = now();
+    from[i] = 0; home = starts(from, HOME); t_begin = now(); { WCHAR q[MAX_PATH]; join(q, from, L"english.on"); if (GetFileAttributesW(q) != 0xffffffffu) in_english = 1; }
     InitializeCriticalSection(&cs_send); InitializeCriticalSection(&cs_log); InitializeCriticalSection(&cs_q); ev = CreateEventW(NULL, FALSE, FALSE, NULL); ev_pic = CreateEventW(NULL, FALSE, FALSE, NULL);
-    rpt_open("aa", me, L"aa_report.txt"); say(TR("Android Auto per MediaNav, versione 24 dev (", "Android Auto for MediaNav, version 24 dev (") __DATE__ ")"); if (again) sayn(TR("ripresa, volta", "taken up again, time"), again);
+    rpt_open("aa", me, L"aa_report.txt"); say(TR("Android Auto per MediaNav, versione 24 dev (" __DATE__ ")", "Android Auto for MediaNav, version 24 dev (" __DATE__ ")")); if (again) sayn(TR("ripresa, volta", "taken up again, time"), again);
     sayx(TR("sorgente nel registro", "source in the registry"), raw_source());
     mem = VirtualAlloc(NULL, h264_need(PW, PH) + 64, MEM_COMMIT, PAGE_READWRITE);
     if (!mem) { say(TR("memoria finita", "out of memory")); rpt_close(); TerminateProcess(CE_CURPROC, 2); }

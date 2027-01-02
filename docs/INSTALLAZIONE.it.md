@@ -1,6 +1,8 @@
 # Android Auto + CarPlay: installazione
 
-Versione 4 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
+*[English](INSTALL.md)*
+
+Versione 5 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
 
 ## Preparare la chiavetta
 
@@ -12,16 +14,17 @@ Versione 4 di prova, per Renault MediaNav Evolution con software **9.1.3**. **So
 
 1. Spegni del tutto l'autoradio e riaccendila, senza telefoni collegati.
 2. Inserisci la chiavetta. L'installazione parte da sola. Se non succede, avvia `mn2_button.exe`.
-3. Il programma controlla prima che cosa c'è già e te lo dice: una versione precedente di Android Auto + CarPlay, il vecchio Android Auto da solo, le chiavi di CarPlay. Poi chiede se installare o aggiornare.
-4. Rispondi alle altre domande:
+3. **Scegli la lingua:** Sì = italiano, No = inglese. Vale per installatore, pulsante, Android Auto e CarPlay.
+4. Il programma controlla prima che cosa c'è già e te lo dice: una versione precedente di Android Auto + CarPlay, il vecchio Android Auto da solo, le chiavi di CarPlay. Poi chiede se installare o aggiornare.
+5. Rispondi alle altre domande:
    - **Pulsante all'accensione?** Sì per averlo sempre. Serve anche per l'avvio automatico.
    - **Partono da soli?** Sì: basta collegare il telefono. Da quel momento le funzioni iPod dell'autoradio non vedono più l'iPhone via cavo. No: prima tocchi il pulsante.
    - **Tolgo il vecchio Android Auto?** Solo se c'è. Sì lo cancella, dopo aver copiato il certificato. No lo lascia nell'autoradio, fermo.
-5. Aspetta "Fatto", togli la chiavetta e fai quello che dice l'ultimo messaggio.
+6. Aspetta "Fatto", togli la chiavetta e fai quello che dice l'ultimo messaggio.
 
 ## Aggiornare
 
-Inserisci la chiavetta con i file nuovi, **senza telefono collegato**, e rispondi Sì. Puoi tenere le impostazioni di prima oppure rispondere No e sceglierle di nuovo. Le chiavi di CarPlay e il certificato restano.
+Inserisci la chiavetta con i file nuovi, **senza telefono collegato**, e rispondi Sì. Puoi tenere le impostazioni di prima oppure rispondere No e sceglierle di nuovo, lingua compresa. Le chiavi di CarPlay e il certificato restano.
 
 Se l'ultimo messaggio dice **SPEGNI E RIACCENDI**, fallo prima di collegare il telefono: il driver vecchio resta in memoria fino allo spegnimento. Se sulla chiavetta c'è una versione più vecchia di quella installata, il programma ti avvisa.
 

@@ -3,6 +3,7 @@
  * (Apple's channel for everything that follows), asks lockdown for model and iOS version, and listens whether the network function sends something. No pictures, no pairing, no certificate. Also lists the unit's I2C drivers from the registry (the way to Apple's authentication chip); the bus itself is not touched */
 #include "wince.h"
 #include "report.h"
+#define LANG_HERE
 #include "lang.h"
 #include "cpdrv.h"
 #include "cp_usb.h"
@@ -251,6 +252,7 @@ int entry(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
     for (i = 0; cmd && cmd[i] && i < MAX_PATH - 20; i++) from[i] = cmd[i];
     from[i] = 0;
 #ifdef CP_AUTH
+    { WCHAR q[MAX_PATH]; join(q, from, L"english.on"); if (GetFileAttributesW(q) != 0xffffffffu) in_english = 1; }
     { WCHAR q[MAX_PATH]; join(q, from, L"cp_diario.txt"); want_log = GetFileAttributesW(q) != 0xffffffffu; }
 #endif
     rpt_open("cp", me, REP); line(NAME __DATE__ ")");

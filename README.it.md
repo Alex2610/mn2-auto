@@ -20,7 +20,7 @@ Per l'autoradio Renault MediaNav Evolution, software 9.1.3 (Windows CE 6, MIPS, 
 
 ## Installare
 
-`./pacchetto.sh` compila tutto e prepara i file per la chiavetta (serve un clang con MIPS, su macOS `brew install llvm`). Poi segui la [guida](docs/INSTALLAZIONE.it.md).
+`./pacchetto.sh` compila tutto e prepara i file per la chiavetta (serve un clang con MIPS, su macOS `brew install llvm`). Poi segui la [guida](docs/INSTALLAZIONE.it.md). L'installatore chiede la lingua, italiano o inglese.
 
 Android Auto richiede `aa_cert.pem` e `aa_key.pem`, che **non sono qui** e non vanno aggiunti.
 

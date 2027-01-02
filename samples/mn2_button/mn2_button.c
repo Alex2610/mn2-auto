@@ -10,6 +10,7 @@
  * checksums in installati.txt). The factory's programs are read before and after, and the result goes to mn2_controllo.txt (English: mn2_check.txt) next to this program.
  * The unit starts a file named ULC2_recovery.exe on a stick (it calls the stick \MD) by itself: a copy of this program with that name asks nothing when everything is installed already. A copy named mn2_rimuovi.exe or mn2_remove.exe takes everything away again. */
 #include "wince.h"
+#define LANG_HERE
 #include "../../aa/lang.h"
 #include "icon.h"
 #include "../../aa/aadrv.h"
@@ -28,8 +29,9 @@ static const WCHAR *const files[] = {L"aadrv.dll", L"aa_run.exe", L"cpdrv.dll", 
 #define ALONE HOME L"\\da_solo.on"                                               /* a phone that is plugged in starts its program without a tap, from power on */
 #define BEFORE HOME L"\\avvio_di_prima.exe"
 #define TRUST 5
-#define NUMBER 4                                                                /* of this package */
-static const volatile char mark[] = "MN2-AUTO-VERSION 4.";                      /* the installer reads it in the button that is in the unit. Versions 1 and 2 did not have it */
+#define ENGLISH HOME L"\\english.on"                                          /* read by all our programs. Without it: Italian */
+#define NUMBER 5                                                                /* of this package */
+static const volatile char mark[] = "MN2-AUTO-VERSION 5.";                      /* the installer reads it in the button that is in the unit. Versions 1 and 2 did not have it */
 #define TRIES HOME L"\\avvio.cnt"
 static WCHAR dir[MAX_PATH]; static HWND wnd; static int W, H, down, moved, gx, gy, closing, over; static u32 t_down, t_start; static struct { i32 magic, x, y; } pos = {0x32424141, 0, 0};
 
@@ -177,11 +179,11 @@ static int boot_try(void) { u32 n = 0; u8 *d = load(TRIES, &n), t = 1; if (d) { 
 
 /* takes away what we wrote, and nothing else. Returns the number of our files that are still there */
 static int take_away(void) {
-    static const WCHAR *const notes[] = {L"aa_report.txt", L"cp_report.txt", L"cp_report_prima.txt", L"mn2_report.txt", L"mn2_button.pos", L"da_solo.on", L"avvio.on", L"avvio.cnt", L"cp_pair.bin", L"cp_id.bin", L"cp_phone.bin", L"avvio_di_prima.exe", L"installati.txt"}; WCHAR p[MAX_PATH]; int i, left = 0, b = boot_file();
+    static const WCHAR *const notes[] = {L"aa_report.txt", L"cp_report.txt", L"cp_report_prima.txt", L"mn2_report.txt", L"mn2_button.pos", L"da_solo.on", L"avvio.on", L"avvio.cnt", L"cp_pair.bin", L"cp_id.bin", L"cp_phone.bin", L"avvio_di_prima.exe", L"english.on", L"installati.txt"}; WCHAR p[MAX_PATH]; int i, left = 0, b = boot_file();
     add(TR("\r\nTolti:\r\n", "\r\nRemoved:\r\n"));
     if (b == 1) { boot_off(); if (boot_file() == 1) left++; else { add("  "); addw(BOOT); add("\r\n"); } } else if (b >= 2) add(TR("  (iTaskMgr.exe non e' nostro: lasciato dov'e')\r\n", "  (iTaskMgr.exe is not ours: left alone)\r\n"));
     for (i = 0; i < FILES; i++) { join(p, HOME L"\\", files[i]); if (!there(p)) continue; DeleteFileW(p); if (there(p)) { left++; add(TR("  NON TOLTO ", "  NOT REMOVED ")); } else add("  "); addw(p); add("\r\n"); }
-    if (!left) for (i = 0; i < 13; i++) { join(p, HOME L"\\", notes[i]); if (there(p)) DeleteFileW(p); }
+    if (!left) for (i = 0; i < 14; i++) { join(p, HOME L"\\", notes[i]); if (there(p)) DeleteFileW(p); }
     RemoveDirectoryW(HOME); return left;
 }
 /* the keys that CarPlay made: who has them needs no "Trust" again. They also lie outside our folder, so that they survive an update. Only files that really are ours */
@@ -261,8 +263,10 @@ static int by_itself(void) {
     return 0;
 }
 static void joinl(WCHAR *o, const WCHAR *b) { int n = 0; while (o[n]) n++; while (*b && n < 699) o[n++] = *b++; o[n] = 0; }
+static void ask_language(void) { in_english = ask(L"Lingua / Language\n\nItaliano = Si' / Yes\nEnglish = No", MB_YESNO) != 6; }
 static void install(void) {
     WCHAR a[MAX_PATH], b[MAX_PATH]; WCHAR t[700]; ULARGE fr, to, al; int i, bad, seen, v = installed(), here = v != 0, cert = 1, alone = alone_there(), key = key_ours(0) || key_ours(2), keep = 0, left = 0;
+    if (v < 5) ask_language();                                                 /* earlier versions did not ask */
     if (!there(DISK L"\\NNG")) { ask(TR(L"Non trovo " DISK L"\\NNG: non e' la memoria che conosco. Non ho scritto niente.", L"I cannot find " DISK L"\\NNG: this is not the memory that I know. Nothing was written."), MB_OK); return; }
     reports();
     for (i = 0; i < FILES; i++) { source(a, i); if (!there(a) && i >= FILES - 2) { cert = 0; continue; } if (!there(a)) { join(b, TR(L"Manca sulla chiavetta: ", L"Missing on the stick: "), files[i]); ask(b, MB_OK); return; } }
@@ -293,8 +297,9 @@ static void install(void) {
         if (!copy(a, b)) { int had = there(b); busy(NULL); join(a, had ? TR(L"Esiste gia' e non lo sovrascrivo: ", L"Already there, and I do not overwrite it: ") : TR(L"Copia non riuscita: ", L"Copying failed: "), files[i]); ask(a, MB_OK); if (!here) { write_list(); take_away(); } return; }
         add("  "); addw(b); add("\r\n");
     }
-    write_list(); busy(NULL); if (!keep) { boot_on(0); alone_on(); } else if (boot_file() == 1) boot_on(1);
+    write_list(); busy(NULL); if (!keep) { if (v >= 5) ask_language(); boot_on(0); alone_on(); } else if (boot_file() == 1) boot_on(1);
     if (alone && ask(TR(L"Tolgo il vecchio Android Auto da solo?\nQuello nuovo lo comprende gia'. Certificato e chiavi restano.\nNo = resta nell'autoradio, ma il suo pulsante si chiude.", L"Remove the old Android Auto that stands alone?\nThe new one contains it. Certificate and keys stay.\nNo = it stays in the unit, but its button closes."), MB_YESNO) == 6) { close_old(L"StarterAAButton"); left = alone_off(); }
+    if (in_english) save(ENGLISH, "1", 1); else DeleteFileW(ENGLISH);
     if (boot_file() == 1) { add("  "); addw(BOOT); add("\r\n"); }
     busy(TR(L"Ricontrollo i file Renault, aspetta...", L"Checking Renault's files again, please wait...")); bad = factory_after(&seen); busy(NULL); note_save();
     if (bad) { ask(TR(L"ATTENZIONE: un file Renault risulta diverso da prima. Guarda mn2_controllo.txt sulla chiavetta e non spegnere.", L"WARNING: a file of Renault is not what it was before. Look at mn2_check.txt on the stick and do not switch off."), MB_OK); return; }
@@ -438,7 +443,7 @@ int entry(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
     WNDCLASSW wc; MSG m; int i, last = 0, hidden = 0, cam = 0, boot = cmd && same(cmd, L"boot"); u32 n = 0, look = 0, front = 0, t_boot = 0, t_up; WCHAR p[MAX_PATH]; void *d; int alone, was = 0;
     p[0] = 0; GetModuleFileNameW(NULL, p, MAX_PATH); for (i = 0; p[i]; i++) if (p[i] == '\\') last = i;
     for (i = 0; i <= last; i++) dir[i] = p[i];
-    dir[i] = 0;
+    dir[i] = 0; if (there(ENGLISH) || same(p + last + 1, L"mn2_remove.exe")) in_english = 1;
     if (!same(dir, HOME L"\\")) { if (same(p + last + 1, L"mn2_rimuovi.exe") || same(p + last + 1, L"mn2_remove.exe")) uninstall(0); else if (!same(p + last + 1, L"ULC2_recovery.exe") || !by_itself()) install(); TerminateProcess(CE_CURPROC, 0); }
     if (FindWindowW(CLASS, NULL)) TerminateProcess(CE_CURPROC, 0);               /* one is enough */
     if (boot) {

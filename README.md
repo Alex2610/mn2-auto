@@ -18,7 +18,7 @@ For the Renault MediaNav Evolution head unit, software 9.1.3 (Windows CE 6, MIPS
 | Common installer, common button, start on plugging in, taking CarPlay up again | Work in the car |
 | Both USB drivers loaded together | Works in the car |
 
-`./pacchetto.sh` builds everything and prepares the files for the stick (needs a clang with MIPS, on macOS `brew install llvm`). The [guide](docs/INSTALLAZIONE.it.md) is in Italian; an English build of the texts is made with `XFLAGS=-DAA_ENGLISH ./pacchetto.sh`. Android Auto needs `aa_cert.pem` and `aa_key.pem`, which are **not in here** and must not be added. Tests on a computer: `cp/test/test_*.py`.
+`./pacchetto.sh` builds everything and prepares the files for the stick (needs a clang with MIPS, on macOS `brew install llvm`). Then follow the [guide](docs/INSTALL.md). The installer asks for the language, English or Italian. Android Auto needs `aa_cert.pem` and `aa_key.pem`, which are **not in here** and must not be added. Tests on a computer: `cp/test/test_*.py`.
 
 ## ☕ Support the project
 
