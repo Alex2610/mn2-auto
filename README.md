@@ -2,7 +2,7 @@
 
 *[Italiano](README.it.md)*
 
-For the Renault MediaNav Evolution head unit, software 9.1.3 (Windows CE 6, MIPS, 800×480). One floating button recognises the phone on the cable and starts the right program: CarPlay for an iPhone, Android Auto for an Android phone with USB debugging. No dongle, and no factory file is replaced.
+For the Renault MediaNav Evolution head unit, software 9.1.3 (Windows CE 6, MIPS, 800×480). One floating button recognises the phone on the cable and starts the right program: CarPlay for an iPhone, Android Auto for an Android phone (USB debugging is not needed). No dongle, and no factory file is replaced.
 
 **Experimental, tried in one car only.** Only while parked: read [SAFETY.md](docs/SAFETY.md).
 
@@ -13,6 +13,7 @@ For the Renault MediaNav Evolution head unit, software 9.1.3 (Windows CE 6, MIPS
 | CarPlay: microphone for Siri | Went on in the car, but half of the speech was missing. Corrected, tried in the emulator only |
 | CarPlay: calls | Not properly tried in the car |
 | Android Auto | The program of version 24 dev, unchanged. Works in the car with its own installer |
+| Android Auto without USB debugging | New in version 2, tried in the emulator only |
 | Common installer, common button, start on plugging in, taking CarPlay up again | Tried in the emulator only |
 | Both USB drivers loaded together | Never tried in the car |
 

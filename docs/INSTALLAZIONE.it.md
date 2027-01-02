@@ -1,6 +1,6 @@
 # Android Auto + CarPlay: installazione
 
-Versione 1 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
+Versione 2 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
 
 ## Preparare la chiavetta
 
@@ -20,10 +20,17 @@ Versione 1 di prova, per Renault MediaNav Evolution con software **9.1.3**. **So
 
 Per cambiare una risposta, avvia di nuovo `mn2_button.exe` dalla chiavetta e scegli "aggiorna".
 
+## Aggiornare dalla versione 1
+
+1. Scollega il telefono, inserisci la chiavetta con i file nuovi e rispondi Sì ad "aggiorna".
+2. **Spegni del tutto l'autoradio e riaccendila.** Il vecchio driver resta in memoria fino allo spegnimento, e il nuovo Android Auto non lavora con quello.
+
 ## Usare
 
-- **Collega il telefono sbloccato.** L'iPhone apre CarPlay, un telefono Android con il debug USB apre Android Auto.
+- **Collega il telefono sbloccato.** L'iPhone apre CarPlay, un telefono Android apre Android Auto. Il debug USB non serve più: puoi tenerlo spento.
 - Se era già collegato all'accensione o quando tocchi il pulsante, scollegalo e ricollegalo.
+- **Android senza debug USB:** il programma riconosce il telefono dal trasferimento file (MTP), che Android offre anche in "solo ricarica". Se non si apre niente, sul telefono tocca la notifica USB, scegli "Trasferimento file", poi scollega e ricollega.
+- **Attenzione:** ora parte con qualsiasi telefono Android collegato, anche se lo colleghi solo per caricarlo.
 - **Primo iPhone:** tocca Autorizza, metti il codice, poi Consenti. Una volta sola per ogni iPhone. Le chiavi che hai già restano valide.
 - **Chiudere:** tieni premuto 3 secondi l'angolo in alto a sinistra. Per riaprire, scollega e ricollega il telefono.
 - **Cavo staccato:** se il telefono torna entro dieci secondi la sessione riprende. Se torna dopo, riparte da sola finché il pulsante è attivo.

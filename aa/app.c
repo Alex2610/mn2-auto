@@ -554,7 +554,7 @@ static DWORD work(void *arg) {
     while (!quit) {
         if (!state(&s)) { say(TR("il driver non risponde", "the driver does not answer")); break; }
         if (s.change != seen) { seen = s.change; since = now(); }
-        if (s.kind != last) { last = s.kind; sayn(s.kind == AAD_ACCESSORY ? TR("telefono in modo accessorio", "phone in accessory mode") : s.kind == AAD_PHONE ? TR("telefono visto (ADB)", "phone seen (ADB)") : TR("nessun telefono", "no phone"), s.attaches); if (s.kind) { sayx(TR("identificativo", "identifier"), s.ids); } if (s.kind == AAD_ACCESSORY) { sayx("endpoint IN", s.ep_in); sayx("endpoint OUT", s.ep_out); } }
+        if (s.kind != last) { last = s.kind; sayn(s.kind == AAD_ACCESSORY ? TR("telefono in modo accessorio", "phone in accessory mode") : s.kind == AAD_PHONE ? TR("telefono visto", "phone seen") : TR("nessun telefono", "no phone"), s.attaches); if (s.kind) { sayx(TR("identificativo", "identifier"), s.ids); } if (s.kind == AAD_ACCESSORY) { sayx("endpoint IN", s.ep_in); sayx("endpoint OUT", s.ep_out); } }
         if (home && !asked && !s.kind && !hint && now() - since > 15000) { hint = 1; tell(TR(L"Collega il telefono. Se lo e' gia', scollega e ricollega", L"Connect the phone. If it is, unplug it and connect again")); }
         if (s.kind == AAD_ACCESSORY && now() - since > 500) { if (session() != -1) break; last = 99; since = now(); continue; }
         if (s.kind == AAD_PHONE && !asked && now() - since > 4000) {                             /* it settles first: a Samsung comes and goes when its mode changes */

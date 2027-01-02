@@ -53,12 +53,14 @@ class U(Emu):
     def api_CloseHandle(self, a): return 1 if a(0) in (0xAAD0, 0xC9D0, 1) else super().api_CloseHandle(a)
     def api_DeviceIoControl(self, a):
         i, c, o = a(0) == 0xC9D0, a(1), a(4)
-        if c == 0x222000: self.w32(o, 0x80000 if i else 0x50000)
+        if c == 0x222000: self.w32(o, 0x80000 if i else 0x60000)
         elif c == 0x222004: assert a(5) == (12 if i else 24); self.w32(o, int(self.known))
         elif c == 0x222008: assert self.known; self.reg.append(i); self.w32(o, 0)
         elif c == 0x22200C: assert a(5) == (24 if i else 44); self.w32(o, *([self.cp["here"], self.cp["change"]] if i else [self.aa["kind"], self.aa["change"]]))
+        elif c == 0x222020: assert not i and a(5) == 484; n = len(self.log); q = [0] * 120; [q.__setitem__(slice(k % 24 * 5, k % 24 * 5 + 5), x) for k, x in enumerate(self.log)]; self.w32(o, n, *q)
         else: raise AssertionError(hex(c))
         return 1
+    log = ()
     def api_PeekMessageW(self, a):
         while self.script and self.now() >= self.script[0][0]: self.script.pop(0)[1](self)
         return super().api_PeekMessageW(a)
@@ -85,6 +87,8 @@ if __name__ == "__main__":
     check("at power on: loads both drivers, an iPhone starts CarPlay, again when it comes back", e.code == 0 and sorted(e.loaded) == ["AAD", "CPD"] and e.started == ["cp_run.exe"] * 2 and tr[0][0] < 43000 and not e.boxes, e)
     e = button(d, [(8000, iph(1)), (40000, stop)]); check("CarPlay over, iPhone still there: not again by itself", e.started == ["cp_run.exe"], e)
     e = button(d, [(8000, iph(1)), (16000, tap), (30000, stop)]); check("... but with a tap", e.started == ["cp_run.exe"] * 2, e)
+    def mtp(x): x.log = [(0x04E86860, ERR, 0, 0, 0), (0x04E86860, 0, 0x060101, 3, 100), (0x04E86860, 1, 0x020201, 1, 0)]; droid(1)(x)
+    e = button(d, [(8000, mtp), (20000, stop)]); rep = open(f"{d}/{H}/mn2_report.txt").read(); check("the report says what the phone offered", e.started == ["aa_run.exe"] and "04e86860 intero" in rep and "if 0 classe 060101 ep 3 PRESO" in rep and rep.count("04e86860") == 3, e, rep)
     def act(x): x.aa.update(kind=2, change=x.aa["change"] + 2)
     e = button(d, [(8000, droid(1)), (10500, act), (20000, droid(0)), (22000, droid(1)), (30000, stop)]); check("an Android phone starts Android Auto, as an accessory it does not start it again", e.started == ["aa_run.exe"] * 2, e)
     e = button(d, [(7000, lambda x: setattr(x, "rear", True)), (8000, iph(1)), (15000, lambda x: (setattr(x, "rear", False), x.trace.append("free"))), (25000, stop)]); check("nothing starts above the rear camera", e.trace and e.trace[0] == "free" and e.started == ["cp_run.exe"], e)

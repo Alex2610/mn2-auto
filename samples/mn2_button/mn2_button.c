@@ -278,9 +278,9 @@ static int picture(HANDLE dc, u32 rgb) {
     return BitBlt(dc, 2, 2, SIZE - 4, SIZE - 4, mdc, 2, 2, SRCCOPY);
 }
 /* ---------------------------------------------------------------- which phone?
- * Both drivers stay in the unit's memory until it is switched off. Each of them only takes phones of its own kind: aadrv an Android phone with USB debugging, cpdrv an iPhone.
+ * Both drivers stay in the unit's memory until it is switched off. Each of them only takes phones of its own kind: aadrv an Android phone (USB debugging is not needed), cpdrv an iPhone.
  * They were made and tested one at a time; the addresses, the lock and the registering are the same for both */
-static char mem[2400]; static u32 mem_n;                                        /* mn2_report.txt: what happened since the button is there */
+static char mem[6000]; static u32 mem_n;                                        /* mn2_report.txt: what happened since the button is there */
 static void note_s(const char *t) { while (*t && mem_n < sizeof mem) mem[mem_n++] = *t++; }
 static void note_u(const char *t, u32 v) { char b[12]; int n = 0; note_s(t); do b[n++] = (char)('0' + v % 10); while (v /= 10); while (n && mem_n < sizeof mem) mem[mem_n++] = b[--n]; }
 static void note_end(void) { WCHAR p[MAX_PATH]; note_u("  s ", GetTickCount() / 1000); note_s("\r\n"); join(p, dir, L"mn2_report.txt"); save(p, mem, mem_n); }
@@ -326,6 +326,14 @@ static void hint(int on) {
     if (!c.lpszClassName) { c.lpfnWndProc = hint_proc; c.lpszClassName = L"StarterMN2Hint"; RegisterClassW(&c); }
     w = CreateWindowExW(WS_EX_TOPMOST | 0x80 | 0x08000000, L"StarterMN2Hint", L"", WS_POPUP | WS_VISIBLE, 80, 185, 640, 110, NULL, NULL, NULL, NULL); if (w) UpdateWindow(w);
 }
+static void note_x(const char *t, u32 v, int digits) { char b[9]; int i; note_s(t); for (i = 0; i < digits; i++) b[i] = "0123456789abcdef"[v >> 4 * (digits - 1 - i) & 15]; b[i] = 0; note_s(b); }
+/* what USBware has offered since the last time. Only kinds of devices: maker, product, interface classes. If a phone is not recognised, this says why */
+static void offered(void) {
+    static u32 g[1 + AAD_SEEN * 5], last; u32 k; if (dev[0] == INVALID_HANDLE_VALUE || !dio(0, AAD_LOG, g, sizeof g) || g[0] == last) return;
+    if (g[0] - last > AAD_SEEN) last = g[0] - AAD_SEEN;
+    for (k = last; k != g[0] && mem_n < sizeof mem - 1500; k++) { const AadProbe *p = (const AadProbe *)(g + 1) + k % AAD_SEEN; note_x("  usb ", p->ids, 8); if (p->ifnum == 0xffffffffu) note_s(TR(" intero", " whole")); else { note_u(" if ", p->ifnum); note_x(TR(" classe ", " class "), p->cls, 6); note_u(" ep ", p->eps); if (p->score) note_s(TR(" PRESO", " TAKEN")); } note_s("\r\n"); }
+    last = g[0]; note_end();
+}
 static void go(int i) {
     WCHAR p[MAX_PATH]; if (running()) return;
     waiting = 0; hint(0); join(p, dir, way[i].exe); t_start = GetTickCount() | 1; started = i; note_s(i ? "CarPlay" : "Android Auto"); note_end(); InvalidateRect(wnd, NULL, FALSE); UpdateWindow(wnd);
@@ -336,6 +344,7 @@ static void over_(void) { int i; u32 c; started = -1; for (i = 0; i < 2; i++) { 
 /* every half second. A phone has to be there for a moment: some come and go when their mode changes */
 static void watch(void) {
     int i, k; u32 c, t = GetTickCount(); if (!tried || t_start || camera()) return;
+    offered();
     for (i = 0; i < 2; i++) { c = 0; k = phone(i, &c); if (k != 1) { since[i] = 0; continue; } if (c != seen_[i] || !since[i]) { seen_[i] = c; since[i] = t | 1; continue; } if (t - since[i] >= 1000) { since[i] = 0; go(i); return; } }
     if (waiting && t - t_wait > 60000) waiting = 0;
     if (!waiting) hint(0);
