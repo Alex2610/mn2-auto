@@ -4,7 +4,8 @@
  * program without a tap. Drag the button where you like, hold it for 3 seconds to close it.
  * Started from a stick it offers to copy everything into the unit's own memory (\Storage Card4\MN2Auto), to update what is there, or to remove it. It writes only in that folder, with two
  * exceptions: \Storage Card\iTaskMgr.exe after a question of its own (mn2_boot), and, only when everything is removed and after a question, the CarPlay keys of our own programs in
- * \Storage Card4. An Android Auto that is installed in its own folder stays as it is. If its automatic start has to make room, a copy is kept and put back when ours is removed.
+ * \Storage Card4. It looks first for what is there already: an earlier version of this, Android Auto
+ * from its own installer, keys of earlier CarPlay tests. Android Auto alone is only removed after a question, and only files that its installer wrote. If its automatic start has to make room, a copy is kept and put back when ours is removed.
  * Nothing is overwritten: new files are made with CREATE_NEW, which Windows refuses when the name exists, and before that only files are deleted that we wrote ourselves (names and
  * checksums in installati.txt). The factory's programs are read before and after, and the result goes to mn2_controllo.txt (English: mn2_check.txt) next to this program.
  * The unit starts a file named ULC2_recovery.exe on a stick (it calls the stick \MD) by itself: a copy of this program with that name asks nothing when everything is installed already. A copy named mn2_rimuovi.exe or mn2_remove.exe takes everything away again. */
@@ -16,7 +17,7 @@
 
 #define DISK L"\\Storage Card4"
 #define HOME DISK L"\\MN2Auto"
-#define OLD DISK L"\\AndroidAuto"                                            /* Android Auto alone, from its own installer. Only read */
+#define OLD DISK L"\\AndroidAuto"                                            /* Android Auto alone, from its own installer */
 #define CLASS L"StarterMN2Button"
 #define SIZE 76
 #define WM_MOUSEMOVE 0x0200
@@ -27,6 +28,8 @@ static const WCHAR *const files[] = {L"aadrv.dll", L"aa_run.exe", L"cpdrv.dll", 
 #define ALONE HOME L"\\da_solo.on"                                               /* a phone that is plugged in starts its program without a tap, from power on */
 #define BEFORE HOME L"\\avvio_di_prima.exe"
 #define TRUST 5
+#define NUMBER 3                                                                /* of this package */
+static const volatile char mark[] = "MN2-AUTO-VERSION 3.";                      /* the installer reads it in the button that is in the unit. Versions 1 and 2 did not have it */
 #define TRIES HOME L"\\avvio.cnt"
 static WCHAR dir[MAX_PATH]; static HWND wnd; static int W, H, down, moved, gx, gy, closing, over; static u32 t_down, t_start; static struct { i32 magic, x, y; } pos = {0x32424141, 0, 0};
 
@@ -54,6 +57,12 @@ static int copy(const WCHAR *a, const WCHAR *b) {                               
     VirtualFree(d, 0, MEM_RELEASE); return ok;
 }
 static int camera(void);
+static int equal(const WCHAR *a, const WCHAR *b) {
+    u32 n = 0, m = 0, i; u8 *d = load(a, &n), *e = load(b, &m); int r = d && e && n == m; for (i = 0; r && i < n; i++) if (d[i] != e[i]) r = 0;
+    if (d) VirtualFree(d, 0, MEM_RELEASE);
+    if (e) VirtualFree(e, 0, MEM_RELEASE);
+    return r;
+}
 static int start(const WCHAR *p) { PROCESS_INFORMATION pi; if (!CreateProcessW(p, NULL, NULL, NULL, FALSE, 0, NULL, NULL, NULL, &pi)) return 0; CloseHandle(pi.hThread); CloseHandle(pi.hProcess); return 1; }
 static int close_old(const WCHAR *c) { HWND w; int i; for (i = 0; i < 40 && (w = FindWindowW(c, NULL)) != NULL; i++) { if (!(i % 10)) PostMessageW(w, WM_CLOSE, 0, 0); Sleep(100); } Sleep(300); return i < 40; }
 
@@ -147,11 +156,12 @@ static int boot_off(void) {
     if (there(BEFORE)) { if (!there(BOOT) && there(OLD L"\\aa_button.exe") && !copy(BEFORE, BOOT)) { if (boot_file() != 3) DeleteFileW(BOOT); add(TR("  L'avvio automatico di Android Auto non si e' lasciato rimettere\r\n", "  Android Auto's automatic start could not be put back\r\n")); return 0; } DeleteFileW(BEFORE); }
     return 1;
 }
-static void boot_on(void) {
+static void boot_on(int sure) {
     WCHAR a[MAX_PATH]; int f = boot_file(); join(a, dir, L"mn2_boot.exe");
     if (!there(a)) return;
+    if (sure && f == 1 && equal(a, BOOT)) { save(ALLOWED, "1", 1); DeleteFileW(TRIES); return; }
     if (f == 2) { ask(TR(L"Avvio automatico non possibile: " BOOT L" esiste gia' e non e' nostro. Non lo tocco.", L"No automatic start: " BOOT L" is already there and is not ours. I leave it alone."), MB_OK); return; }
-    if (ask(f == 3 ? TR(L"Mostrare il pulsante unico all'accensione?\nPrende il posto di quello di Android Auto, che conservo e rimetto se rimuovi questo programma.\nFile: " BOOT, L"Show the common button at power on?\nIt takes the place of Android Auto's own, which I keep and put back when you remove this program.\nFile: " BOOT)
+    if (!sure && ask(f == 3 ? TR(L"Mostrare il pulsante unico all'accensione?\nPrende il posto di quello di Android Auto, che conservo e rimetto se rimuovi questo programma.\nFile: " BOOT, L"Show the common button at power on?\nIt takes the place of Android Auto's own, which I keep and put back when you remove this program.\nFile: " BOOT)
                    : TR(L"Mostrare il pulsante da solo all'accensione?\nScrive un solo file: " BOOT L"\nPer toglierlo: mn2_rimuovi.exe dalla chiavetta.", L"Show the button by itself at power on?\nWrites one file: " BOOT L"\nTo undo it: mn2_remove.exe from the stick."), MB_YESNO) != 6) { if (!boot_off()) ask(TR(L"L'avvio automatico non si cancella, ma ora non fa piu' niente.", L"The automatic start cannot be deleted, but it does nothing any more."), MB_OK); return; }
     if (f == 3) { DeleteFileW(BEFORE); if (!copy(BOOT, BEFORE)) { DeleteFileW(BEFORE); ask(TR(L"Non riesco a conservare l'avvio di Android Auto: lo lascio com'e'.", L"I cannot keep a copy of Android Auto's start: it stays as it is."), MB_OK); return; } }
     if (f && !DeleteFileW(BOOT)) { ask(TR(L"Il vecchio avvio automatico non si lascia sostituire: resta com'era.", L"The old automatic start cannot be replaced: it stays as it was."), MB_OK); return; }
@@ -200,12 +210,6 @@ static void uninstall(int sure) {
     ask(m, MB_OK);
 }
 static int camera(void) { HWND w = FindWindowW(L"RVC WND", NULL); return w && IsWindowVisible(w); }
-static int equal(const WCHAR *a, const WCHAR *b) {
-    u32 n = 0, m = 0, i; u8 *d = load(a, &n), *e = load(b, &m); int r = d && e && n == m; for (i = 0; r && i < n; i++) if (d[i] != e[i]) r = 0;
-    if (d) VirtualFree(d, 0, MEM_RELEASE);
-    if (e) VirtualFree(e, 0, MEM_RELEASE);
-    return r;
-}
 /* what the programs wrote about their last run: to the stick, so that it can be read at home */
 static void reports(void) {
     static const WCHAR *const t[] = {L"aa_report.txt", L"cp_report.txt", L"cp_report_prima.txt", L"mn2_report.txt"}; WCHAR a[MAX_PATH], b[MAX_PATH]; int i; u32 n; u8 *d;
@@ -213,6 +217,38 @@ static void reports(void) {
 }
 /* the certificate for Android Auto is not in the package. From the stick, or from the Android Auto that is installed already */
 static void source(WCHAR *a, int i) { join(a, dir, files[i]); if (!there(a) && i >= FILES - 2) { join(a, HOME L"\\", files[i]); if (!there(a)) join(a, OLD L"\\", files[i]); } }
+/* ---------------------------------------------------------------- what is in the unit already? */
+/* version of the button in our folder. 0: none, 1: one before version 3 */
+static int installed(void) {
+    u32 n = 0, i, k; int v = 0; u8 *d; if (!there(HOME L"\\mn2_button.exe")) return there(HOME L"\\cp_run.exe"); d = load(HOME L"\\mn2_button.exe", &n); if (!d) return 1;
+    for (i = 0; !v && i + 20 < n; i++) { for (k = 0; k < 17 && d[i + k] == (u8)mark[k]; k++) { } if (k == 17) for (; i + k < n && d[i + k] >= '0' && d[i + k] <= '9'; k++) v = v * 10 + d[i + k] - '0'; }
+    VirtualFree(d, 0, MEM_RELEASE); return v ? v : 1;
+}
+static int alone_there(void) { return there(OLD L"\\aa_button.exe") || there(OLD L"\\aa_run.exe"); }
+static void joinv(WCHAR *o, const WCHAR *a, int v, const WCHAR *b) { WCHAR t[4]; int n = 0; if (v > 9) t[n++] = (WCHAR)('0' + v / 10 % 10); t[n++] = (WCHAR)('0' + v % 10); t[n] = 0; join(o, a, t); join(o, o, b); }
+/* an earlier driver stays in memory until the unit is switched off, and the new programs do not work with it */
+static int stale(void) {
+    static const struct { const WCHAR *dev; u32 v; } q[2] = {{L"AAD1:", AAD_THIS}, {L"CPD1:", CPD_THIS}}; int i, old = 0;
+    for (i = 0; i < 2; i++) { u32 v = 0; DWORD g; HANDLE h = CreateFileW(q[i].dev, GENERIC_READ | GENERIC_WRITE, 3, NULL, OPEN_EXISTING, 0, NULL); if (h == INVALID_HANDLE_VALUE) continue; if (!DeviceIoControl(h, AAD_VERSION, NULL, 0, &v, 4, &g, NULL) || v != q[i].v) old = 1; CloseHandle(h); }
+    return old;
+}
+/* Android Auto alone goes: files that its own installer wrote (its list has their checksums) and that are unchanged. The certificate only when the same one is in our folder now: it cannot be
+ * had again. Returns the number of files that stay */
+static int alone_off(void) {
+    static const WCHAR *const f[] = {L"aadrv.dll", L"aa_run.exe", L"aa_button.exe", L"aa_cert.pem", L"aa_key.pem"}, *const notes[] = {L"aa_report.txt", L"aa_button.pos", L"avvio.on", L"avvio.cnt", L"installati.txt"};
+    WCHAR p[MAX_PATH], m[MAX_PATH]; u32 n = 0, c, z; int i, left = 0; u8 *l = load(OLD L"\\installati.txt", &n); if (!l) return 5;
+    add(TR("\r\nVecchio Android Auto:\r\n", "\r\nOld Android Auto:\r\n"));
+    for (i = 0; i < 5; i++) {
+        join(p, OLD L"\\", f[i]); if (!there(p)) continue;
+        join(m, HOME L"\\", f[i]); if (sum(p, &c, &z) && listed(l, n, f[i], c) == 1 && (i < 3 || equal(p, m))) DeleteFileW(p);
+        if (there(p)) { left++; add(TR("  lasciato ", "  left there ")); } else add(TR("  tolto ", "  removed ")); addw(p); add("\r\n");
+    }
+    VirtualFree(l, 0, MEM_RELEASE);
+    if (boot_file() == 3 && !there(OLD L"\\aa_button.exe")) { DeleteFileW(BOOT); add(TR("  tolto ", "  removed ")); addw(BOOT); add("\r\n"); }      /* it would start a button that is no longer there */
+    if (!there(OLD L"\\aa_button.exe")) DeleteFileW(BEFORE);
+    if (!left) { for (i = 0; i < 5; i++) { join(p, OLD L"\\", notes[i]); if (there(p)) DeleteFileW(p); } RemoveDirectoryW(OLD); }
+    return left;
+}
 /* 1: done, 0: there is something to ask */
 static int by_itself(void) {
     WCHAR a[MAX_PATH], b[MAX_PATH]; int i, here;
@@ -224,21 +260,30 @@ static int by_itself(void) {
     while (camera()) Sleep(200);                                                 /* no question above the picture of the rear camera */
     return 0;
 }
+static void joinl(WCHAR *o, const WCHAR *b) { int n = 0; while (o[n]) n++; while (*b && n < 699) o[n++] = *b++; o[n] = 0; }
 static void install(void) {
-    WCHAR a[MAX_PATH], b[MAX_PATH]; ULARGE fr, to, al; int i, bad, seen, here = there(HOME L"\\cp_run.exe") || there(HOME L"\\mn2_button.exe"), cert = 1;
+    WCHAR a[MAX_PATH], b[MAX_PATH]; WCHAR t[700]; ULARGE fr, to, al; int i, bad, seen, v = installed(), here = v != 0, cert = 1, alone = alone_there(), key = key_ours(0) || key_ours(2), keep = 0, left = 0;
     if (!there(DISK L"\\NNG")) { ask(TR(L"Non trovo " DISK L"\\NNG: non e' la memoria che conosco. Non ho scritto niente.", L"I cannot find " DISK L"\\NNG: this is not the memory that I know. Nothing was written."), MB_OK); return; }
     reports();
     for (i = 0; i < FILES; i++) { source(a, i); if (!there(a) && i >= FILES - 2) { cert = 0; continue; } if (!there(a)) { join(b, TR(L"Manca sulla chiavetta: ", L"Missing on the stick: "), files[i]); ask(b, MB_OK); return; } }
     if (!cert && ask(TR(L"Mancano aa_cert.pem e aa_key.pem, e non li trovo nell'autoradio.\nSenza, CarPlay funziona ma Android Auto no. Continuo?", L"aa_cert.pem and aa_key.pem are missing, and the unit has none.\nWithout them CarPlay works, but not Android Auto. Go on?"), MB_YESNO) != 6) return;
     if (!our_folder()) { ask(TR(L"La cartella " HOME L" esiste gia' e non e' nostra. Non scrivo niente.", L"The folder " HOME L" is already there and is not ours. Nothing was written."), MB_OK); return; }
+    /* say what was found, and ask once */
+    t[0] = 0;
+    if (here || alone || key) { joinl(t, TR(L"Nell'autoradio ho trovato:\n", L"Found in the unit:\n"));
+        if (v > 1) { joinv(b, TR(L"- Android Auto + CarPlay, versione ", L"- Android Auto + CarPlay, version "), v, L"\n"); joinl(t, b); } else if (here) joinl(t, TR(L"- Android Auto + CarPlay, versione 1 o 2\n", L"- Android Auto + CarPlay, version 1 or 2\n"));
+        if (alone) joinl(t, TR(L"- Android Auto da solo, versione vecchia\n", L"- Android Auto alone, old version\n"));
+        if (key) joinl(t, TR(L"- Chiavi di CarPlay: le tengo\n", L"- CarPlay keys: they stay\n")); joinl(t, L"\n"); }
+    joinv(b, v > NUMBER ? TR(L"ATTENZIONE: la chiavetta ha una versione piu' vecchia.\nMetto lo stesso la versione ", L"WARNING: the stick has an older version.\nInstall it all the same, version ") : v == NUMBER ? TR(L"Reinstallo la versione ", L"Install again version ") : here ? TR(L"Aggiorno alla versione ", L"Update to version ") : TR(L"Installo Android Auto + CarPlay, versione ", L"Install Android Auto + CarPlay, version "), NUMBER, L"?"); joinl(t, b);
+    if (ask(t, MB_YESNO) != 6) return;
+    if (running()) { ask(TR(L"Android Auto o CarPlay e' aperto: chiudilo e riprova.", L"Android Auto or CarPlay is open: close it and try again."), MB_OK); return; }
     if (here) {
-        const WCHAR *x; int r = ask(TR(L"Android Auto + CarPlay e' gia' nell'autoradio.\nSi' = aggiorna   No = rimuovi", L"Android Auto + CarPlay is already in the unit.\nYes = update   No = remove"), 3);                /* 3: yes, no, cancel */
-        if (r != 6 && r != 7) return;
-        if (r == 7) { if (ask(TR(L"Lo rimuovo davvero?", L"Really remove it?"), MB_YESNO) == 6) uninstall(1); return; }
+        const WCHAR *x;
         if ((x = foreign()) != NULL) { join(b, TR(L"Questo file e' stato cambiato dopo l'installazione. Lo sostituisco?\n", L"This file was changed after it was installed. Replace it?\n"), x); if (ask(b, MB_YESNO) != 6) return; }
-        if (running()) { ask(TR(L"Android Auto o CarPlay e' aperto: chiudilo e riprova.", L"Android Auto or CarPlay is open: close it and try again."), MB_OK); return; }
         if (!close_old(CLASS)) { ask(TR(L"Il pulsante non si chiude. Spegni e riaccendi l'autoradio, poi riprova.", L"The button does not close. Switch the unit off and on, then try again."), MB_OK); return; }
-    } else if (ask(TR(L"Copio Android Auto + CarPlay nella memoria dell'autoradio?\n" HOME, L"Copy Android Auto + CarPlay into the memory of the unit?\n" HOME), MB_YESNO) != 6) return;
+        keep = ask(there(ALONE) ? boot_file() == 1 ? TR(L"Tengo le impostazioni di adesso?\n- Pulsante all'accensione: si'\n- Parte da solo quando colleghi il telefono: si'", L"Keep the present settings?\n- Button at power on: yes\n- Starts by itself when you connect the phone: yes") : TR(L"Tengo le impostazioni di adesso?\n- Pulsante all'accensione: no\n- Parte da solo quando colleghi il telefono: si'", L"Keep the present settings?\n- Button at power on: no\n- Starts by itself when you connect the phone: yes")
+            : boot_file() == 1 ? TR(L"Tengo le impostazioni di adesso?\n- Pulsante all'accensione: si'\n- Parte da solo quando colleghi il telefono: no", L"Keep the present settings?\n- Button at power on: yes\n- Starts by itself when you connect the phone: no") : TR(L"Tengo le impostazioni di adesso?\n- Pulsante all'accensione: no\n- Parte da solo quando colleghi il telefono: no", L"Keep the present settings?\n- Button at power on: no\n- Starts by itself when you connect the phone: no"), MB_YESNO) == 6;
+    }
     memset(&fr, 0, sizeof fr); if (!GetDiskFreeSpaceExW(DISK, &fr, &to, &al) || (!fr.hi && fr.lo < 8u << 20)) { ask(TR(L"Poco spazio sulla memoria 4 (servono 8 MB). Non ho scritto niente.", L"Not enough room in memory 4 (8 MB needed). Nothing was written."), MB_OK); return; }
     note_n = 0; add(TR("Installazione di Android Auto + CarPlay\r\n", "Installing Android Auto + CarPlay\r\n")); busy(TR(L"Controllo i file Renault, aspetta...", L"Checking Renault's files, please wait...")); factory_before(); busy(TR(L"Copio...", L"Copying..."));
     CreateDirectoryW(HOME, NULL); add(TR("\r\nScritti:\r\n", "\r\nWritten:\r\n"));
@@ -248,12 +293,16 @@ static void install(void) {
         if (!copy(a, b)) { int had = there(b); busy(NULL); join(a, had ? TR(L"Esiste gia' e non lo sovrascrivo: ", L"Already there, and I do not overwrite it: ") : TR(L"Copia non riuscita: ", L"Copying failed: "), files[i]); ask(a, MB_OK); if (!here) { write_list(); take_away(); } return; }
         add("  "); addw(b); add("\r\n");
     }
-    write_list(); busy(NULL); boot_on(); alone_on(); if (boot_file() == 1) { add("  "); addw(BOOT); add("\r\n"); }
+    write_list(); busy(NULL); if (!keep) { boot_on(0); alone_on(); } else if (boot_file() == 1) boot_on(1);
+    if (alone && ask(TR(L"Tolgo il vecchio Android Auto da solo?\nQuello nuovo lo comprende gia'. Certificato e chiavi restano.\nNo = resta nell'autoradio, ma il suo pulsante si chiude.", L"Remove the old Android Auto that stands alone?\nThe new one contains it. Certificate and keys stay.\nNo = it stays in the unit, but its button closes."), MB_YESNO) == 6) { close_old(L"StarterAAButton"); left = alone_off(); }
+    if (boot_file() == 1) { add("  "); addw(BOOT); add("\r\n"); }
     busy(TR(L"Ricontrollo i file Renault, aspetta...", L"Checking Renault's files again, please wait...")); bad = factory_after(&seen); busy(NULL); note_save();
     if (bad) { ask(TR(L"ATTENZIONE: un file Renault risulta diverso da prima. Guarda mn2_controllo.txt sulla chiavetta e non spegnere.", L"WARNING: a file of Renault is not what it was before. Look at mn2_check.txt on the stick and do not switch off."), MB_OK); return; }
-    close_old(L"StarterAAButton");                                              /* two buttons would be one too many. The program stays installed */
+    close_old(L"StarterAAButton");                                              /* two buttons would be one too many */
     if (!start(HOME L"\\mn2_button.exe")) { ask(TR(L"Copiato, ma il pulsante non parte.", L"Copied, but the button does not start."), MB_OK); return; }
-    ask(seen ? TR(L"Fatto. File Renault controllati: invariati.\nTogli la chiavetta e premi il pulsante.", L"Done. Renault's files were checked: unchanged.\nRemove the stick and tap the button.") : TR(L"Fatto. Non ho potuto leggere i file Renault per confrontarli.\nTogli la chiavetta e premi il pulsante.", L"Done. I could not read Renault's files to compare them.\nRemove the stick and tap the button."), MB_OK);
+    joinv(t, TR(L"Fatto: versione ", L"Done: version "), NUMBER, seen ? TR(L". File Renault controllati: invariati.\n", L". Renault's files were checked: unchanged.\n") : TR(L". Non ho potuto leggere i file Renault per confrontarli.\n", L". I could not read Renault's files to compare them.\n"));
+    if (left) joinl(t, TR(L"Del vecchio Android Auto resta qualche file: non era come l'avevo scritto, o e' un certificato diverso.\n", L"Some files of the old Android Auto stay: they were not as written, or it is a different certificate.\n"));
+    joinl(t, stale() ? TR(L"Togli la chiavetta, poi SPEGNI E RIACCENDI l'autoradio: in memoria c'e' ancora il driver vecchio.", L"Remove the stick, then SWITCH THE UNIT OFF AND ON: the old driver is still in memory.") : TR(L"Togli la chiavetta e collega il telefono.", L"Remove the stick and connect the phone.")); ask(t, MB_OK);
 }
 
 static void text(HANDLE dc, const WCHAR *s, int y, int h, int size, u32 rgb) {
@@ -305,7 +354,7 @@ static int driver(int i) {
     if (ok) { CloseHandle(dev[i]); dev[i] = INVALID_HANDLE_VALUE; } return ok;
 }
 static int drivers(void) {
-    int i, e, n = 0; for (i = 0; i < 2; i++) { e = driver(i); if (!e) n++; if (!tried || e) { note_u(i ? "CarPlay: driver " : "Android Auto: driver ", (u32)e); note_end(); } }
+    int i, e, n = 0; if (!tried) { note_u("MN2-auto ", NUMBER); note_end(); } for (i = 0; i < 2; i++) { e = driver(i); if (!e) n++; if (!tried || e) { note_u(i ? "CarPlay: driver " : "Android Auto: driver ", (u32)e); note_end(); } }
     tried = 1; return n;
 }
 /* 0: nobody, 1: a phone that its program can take, 2: one that is still there from the last time */

@@ -1,6 +1,6 @@
 # Android Auto + CarPlay: installazione
 
-Versione 2 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
+Versione 3 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
 
 ## Preparare la chiavetta
 
@@ -12,18 +12,18 @@ Versione 2 di prova, per Renault MediaNav Evolution con software **9.1.3**. **So
 
 1. Spegni del tutto l'autoradio e riaccendila, senza telefoni collegati.
 2. Inserisci la chiavetta. L'installazione parte da sola. Se non succede, avvia `mn2_button.exe`.
-3. Rispondi alle domande:
-   - **Copio nella memoria?** Sì.
-   - **Pulsante all'accensione?** Sì per averlo sempre. Prende il posto di quello di Android Auto, che viene conservato.
+3. Il programma controlla prima che cosa c'è già e te lo dice: una versione precedente di Android Auto + CarPlay, il vecchio Android Auto da solo, le chiavi di CarPlay. Poi chiede se installare o aggiornare.
+4. Rispondi alle altre domande:
+   - **Pulsante all'accensione?** Sì per averlo sempre. Serve anche per l'avvio automatico.
    - **Partono da soli?** Sì: basta collegare il telefono. Da quel momento le funzioni iPod dell'autoradio non vedono più l'iPhone via cavo. No: prima tocchi il pulsante.
-4. Aspetta "Fatto", togli la chiavetta.
+   - **Tolgo il vecchio Android Auto?** Solo se c'è. Sì lo cancella, dopo aver copiato il certificato. No lo lascia nell'autoradio, fermo.
+5. Aspetta "Fatto", togli la chiavetta e fai quello che dice l'ultimo messaggio.
 
-Per cambiare una risposta, avvia di nuovo `mn2_button.exe` dalla chiavetta e scegli "aggiorna".
+## Aggiornare
 
-## Aggiornare dalla versione 1
+Inserisci la chiavetta con i file nuovi, **senza telefono collegato**, e rispondi Sì. Puoi tenere le impostazioni di prima oppure rispondere No e sceglierle di nuovo. Le chiavi di CarPlay e il certificato restano.
 
-1. Scollega il telefono, inserisci la chiavetta con i file nuovi e rispondi Sì ad "aggiorna".
-2. **Spegni del tutto l'autoradio e riaccendila.** Il vecchio driver resta in memoria fino allo spegnimento, e il nuovo Android Auto non lavora con quello.
+Se l'ultimo messaggio dice **SPEGNI E RIACCENDI**, fallo prima di collegare il telefono: il driver vecchio resta in memoria fino allo spegnimento. Se sulla chiavetta c'è una versione più vecchia di quella installata, il programma ti avvisa.
 
 ## Usare
 
@@ -39,7 +39,7 @@ Per cambiare una risposta, avvia di nuovo `mn2_button.exe` dalla chiavetta e sce
 ## Tornare indietro
 
 - **Subito:** spegni e riaccendi l'autoradio. I driver USB restano in memoria solo fino allo spegnimento.
-- **Togliere tutto:** avvia `mn2_rimuovi.exe` dalla chiavetta. Toglie solo i nostri file, rimette l'avvio di Android Auto e chiede se cancellare anche le chiavi di CarPlay.
+- **Togliere tutto:** avvia `mn2_rimuovi.exe` dalla chiavetta. Toglie solo i nostri file, rimette l'avvio del vecchio Android Auto, se non lo hai tolto, e chiede se cancellare anche le chiavi di CarPlay.
 - Dopo cinque avvii di fila finiti male il pulsante non si presenta più da solo.
 
 ## Che cosa viene scritto
@@ -50,7 +50,7 @@ Per cambiare una risposta, avvia di nuovo `mn2_button.exe` dalla chiavetta e sce
 | `\Storage Card\iTaskMgr.exe` | Il piccolo avvio, solo se rispondi Sì. In fabbrica questo file non c'è |
 | `\Storage Card4\cp_pair.bin`, `cp_id.bin`, `cp_phone.bin` | Le chiavi di CarPlay, come nelle prove precedenti |
 
-Nessun file Renault viene sostituito. Il programma ne controlla dieci prima e dopo, e scrive il risultato in `mn2_controllo.txt` sulla chiavetta. La cartella `AndroidAuto` non viene toccata.
+Nessun file Renault viene sostituito. Il programma ne controlla dieci prima e dopo, e scrive il risultato in `mn2_controllo.txt` sulla chiavetta. La cartella `AndroidAuto` viene cancellata solo se rispondi Sì alla domanda, e solo per i file scritti dal suo installatore.
 
 ## Rapporti
 
