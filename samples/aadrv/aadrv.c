@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2026-2027 Alex2610. Part of Android Auto for MediaNav, see NOTICE.md. No warranty */
 /* aadrv: USB driver for Android Auto on a MediaNav Evolution (software 9.1.3) with the Jungo USBware stack. Stream driver AAD1: and class driver "aad".
  *
  * It claims two things: one interface of a phone in its normal mode (MTP or ADB, see aa/aa_kind.h), only to be able to send the three AOA requests that turn it into an

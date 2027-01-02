@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* mn2_button: one installer and one floating button for Android Auto (aa_run.exe) and CarPlay (cp_run.exe). Based on aa_button of the Android Auto project (MIT), version 24 dev.
+/* mn2_button: one installer and one floating button for Android Auto (aa_run.exe) and CarPlay (cp_run.exe). Based on aa_button of the Android Auto project (GPL 3 or later), version 24 dev.
  * A tap loads both USB drivers, waits for a phone and starts the program that belongs to it. From then on, or from power on if that was wanted, a phone that is plugged in starts its
  * program without a tap. Drag the button where you like, hold it for 3 seconds to close it.
  * Started from a stick it offers to copy everything into the unit's own memory (\Storage Card4\MN2Auto), to update what is there, or to remove it. It writes only in that folder, with two

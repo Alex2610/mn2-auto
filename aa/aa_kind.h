@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2026-2027 Alex2610. Part of Android Auto for MediaNav, see NOTICE.md. No warranty */
 /* aa_kind.h: which USB interface belongs to a phone that Android Auto can use. Without anything of Windows, so that it can be tested on a computer.
  *
  * In its normal mode nothing is ever read from or written to the interface itself. Claiming it only keeps the phone with us while the three AOA requests go to the device as a whole.
