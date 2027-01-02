@@ -13,9 +13,10 @@ Per l'autoradio Renault MediaNav Evolution, software 9.1.3 (Windows CE 6, MIPS, 
 | CarPlay: microfono per Siri | In auto si accendeva, ma arrivava metà della voce. Corretto, provato solo nell'emulatore |
 | CarPlay: chiamate | Da provare bene in auto |
 | Android Auto | Programma della versione 24 dev, non cambiato. Funziona in auto con il suo installatore |
-| Android Auto senza debug USB | Nuovo nella versione 2, provato solo nell'emulatore |
-| Installatore unico, pulsante unico, avvio al collegamento, ripresa di CarPlay | Provati solo nell'emulatore |
-| I due driver USB caricati insieme | Mai provato in auto |
+| Android Auto senza debug USB | Funziona in auto |
+| Android Auto: cambio di sorgente senza sentire quelle in mezzo | Nuovo nella versione 4, provato solo nell'emulatore |
+| Installatore unico, pulsante unico, avvio al collegamento, ripresa di CarPlay | Funzionano in auto |
+| I due driver USB caricati insieme | Funziona in auto |
 
 ## Installare
 
@@ -29,6 +30,7 @@ Android Auto richiede `aa_cert.pem` e `aa_key.pem`, che **non sono qui** e non v
 pip install -r requirements.txt cryptography pillow
 python3 cp/test/test_button.py     # installatore e pulsante
 python3 cp/test/test_aadrv.py      # quali telefoni Android vengono riconosciuti
+python3 cp/test/test_source.py     # cambio di sorgente di Android Auto
 python3 cp/test/test_run.py        # CarPlay di tutti i giorni
 python3 cp/test/test_air.py
 python3 cp/test/test_auth.py       # lungo

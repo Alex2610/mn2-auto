@@ -28,8 +28,8 @@ static const WCHAR *const files[] = {L"aadrv.dll", L"aa_run.exe", L"cpdrv.dll", 
 #define ALONE HOME L"\\da_solo.on"                                               /* a phone that is plugged in starts its program without a tap, from power on */
 #define BEFORE HOME L"\\avvio_di_prima.exe"
 #define TRUST 5
-#define NUMBER 3                                                                /* of this package */
-static const volatile char mark[] = "MN2-AUTO-VERSION 3.";                      /* the installer reads it in the button that is in the unit. Versions 1 and 2 did not have it */
+#define NUMBER 4                                                                /* of this package */
+static const volatile char mark[] = "MN2-AUTO-VERSION 4.";                      /* the installer reads it in the button that is in the unit. Versions 1 and 2 did not have it */
 #define TRIES HOME L"\\avvio.cnt"
 static WCHAR dir[MAX_PATH]; static HWND wnd; static int W, H, down, moved, gx, gy, closing, over; static u32 t_down, t_start; static struct { i32 magic, x, y; } pos = {0x32424141, 0, 0};
 

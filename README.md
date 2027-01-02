@@ -13,9 +13,10 @@ For the Renault MediaNav Evolution head unit, software 9.1.3 (Windows CE 6, MIPS
 | CarPlay: microphone for Siri | Went on in the car, but half of the speech was missing. Corrected, tried in the emulator only |
 | CarPlay: calls | Not properly tried in the car |
 | Android Auto | The program of version 24 dev, unchanged. Works in the car with its own installer |
-| Android Auto without USB debugging | New in version 2, tried in the emulator only |
-| Common installer, common button, start on plugging in, taking CarPlay up again | Tried in the emulator only |
-| Both USB drivers loaded together | Never tried in the car |
+| Android Auto without USB debugging | Works in the car |
+| Android Auto: changing the source without hearing those in between | New in version 4, tried in the emulator only |
+| Common installer, common button, start on plugging in, taking CarPlay up again | Work in the car |
+| Both USB drivers loaded together | Works in the car |
 
 `./pacchetto.sh` builds everything and prepares the files for the stick (needs a clang with MIPS, on macOS `brew install llvm`). The [guide](docs/INSTALLAZIONE.it.md) is in Italian; an English build of the texts is made with `XFLAGS=-DAA_ENGLISH ./pacchetto.sh`. Android Auto needs `aa_cert.pem` and `aa_key.pem`, which are **not in here** and must not be added. Tests on a computer: `cp/test/test_*.py`.
 

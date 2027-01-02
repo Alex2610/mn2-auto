@@ -269,7 +269,7 @@ static DWORD drawer(void *arg) { while (!stop_draw) { pictures(); WaitForSingleO
 typedef struct { HANDLE h; int tried; WAVEHDR hdr[ABUF]; u8 *mem; int next, paused; u32 dropped, bytes, wrote, bad, peak, gaps, ms, per_ms; } Snd;
 static Snd snd[3]; static volatile int snd_started;                         /* one bit for each channel: the phone began to play */
 #define TALK (AAP_SPEECH - AAP_MEDIA)
-static volatile int src_was = -1, voice, may_speak = 1, talk;               /* see "the unit's sound source" below. may_speak = 0: the voice waits until the unit has made room */
+static volatile int src_was = -1, voice, cover, may_speak = 1, talk;               /* see "the unit's sound source" below. may_speak = 0: the voice waits until the unit has made room */
 static volatile int mic_on; static volatile u32 mic_off_at;                 /* see below. After it the unit needs a moment until the source is back */
 static int mic_hold(void) { return !mic_on && mic_off_at && now() - mic_off_at < 700; }
 static u32 waiting(Snd *s) { u32 n = 0; int i; for (i = 0; i < ABUF; i++) if (!(*(volatile u32 *)&s->hdr[i].dwFlags & WHDR_DONE)) n += s->hdr[i].dwBufferLength; return n; }
@@ -278,7 +278,7 @@ static void sound_tick(void) { int i; for (i = 0; i < 3; i++) if (snd[i].h && sn
 static void on_audio(void *u, int ch, const u8 *d, u32 n) {
 #ifndef AA_NO_SOUND
     Snd *s = snd + (ch - AAP_MEDIA); int i, late = ch == AAP_SPEECH ? 4000 : AA_TOO_MUCH; if (!n) snd_started |= 1 << (ch - AAP_MEDIA);
-    if (ch == AAP_SPEECH) { talk = 1; if (mic_hold() || (!mic_on && !voice && src_was >= 0 && src_was != AA_SOURCE)) may_speak = 0; }
+    if (ch == AAP_SPEECH) { talk = 1; if (mic_hold() || (!mic_on && !voice && !cover && src_was >= 0 && src_was != AA_SOURCE)) may_speak = 0; }
     if (!s->tried) {
         WAVEFORMATEX f; int rate, c; u32 r; s->tried = 1; aap_audio_rate(ch, &rate, &c); memset(&f, 0, sizeof f);
         f.wFormatTag = 1; f.nChannels = (u16)c; f.nSamplesPerSec = rate; f.wBitsPerSample = 16; f.nBlockAlign = (u16)(2 * c); f.nAvgBytesPerSec = rate * 2 * c; s->per_ms = rate * 2 * c / 1000;
@@ -309,12 +309,20 @@ static int src_old = -1, src_set; static u32 src_at, src_look, voice_at;
  * over, and again whenever the phone starts to play */
 static void media_on(void) { static int told; int r = unit_tell(UNIT_MEDIA_MUTE, 0); if (told++ < 3) sayn(TR("audio multimediale riattivato", "media sound switched on again"), r); }
 static void voice_off(void) { if (voice) { voice = 0; unit_tell(UNIT_VOICE, 0); } }
-static int key_n, key_max, synced, retried; static u32 key_at, retry_at;
+/* While the menu goes from source to source, every one of them would be heard for a moment. So the unit is told that directions are spoken: then it keeps its own sources silent,
+ * and our sound is heard whatever the source is. It lasts until the right source is there */
+static u32 cover_at;
+static void cover_on(void) { if (cover || mic_on) return; if (voice) { voice = 0; cover = 1; } else cover = unit_tell(UNIT_VOICE, 1); cover_at = now(); may_speak = 1; }
+static void cover_off(void) { if (cover) { cover = 0; unit_tell(UNIT_VOICE, 0); } }
+static int key_n, key_was, key_moved, synced, retried; static u32 key_at, retry_at;
+#define KEYS 7                                                                  /* more sources than that the unit does not have */
 static void music_direct(void) {
     synced = 0;
     if (unit_tell(UNIT_SOURCE, AA_SOURCE)) { src_set = 1; src_at = now(); src_was = AA_SOURCE; if (!retried) { retried = 1; retry_at = now(); } say(TR("sorgente audio: Bluetooth senza il menu, i tasti al volante non vanno", "sound source: Bluetooth without the menu, the keys on the wheel do not work")); }
-    else say(TR("sorgente audio: non cambiata (finestra o versione di MicomManager diversa)", "sound source: not changed (other window or version of MicomManager)"));
+    else { cover_off(); say(TR("sorgente audio: non cambiata (finestra o versione di MicomManager diversa)", "sound source: not changed (other window or version of MicomManager)")); }
 }
+/* the first press waits until the radio has faded out */
+static void keys_go(int n, u32 wait) { key_n = 1; key_was = n; key_moved = 0; key_at = now() + wait; }
 static void music_on(void) {
     int n = source_now(); if (n < 0 || n > 5) sayx(TR("sorgente che non conosco", "a source that I do not know"), raw_source());
     if (AA_SOURCE < 0 || n < 0) return;
@@ -322,20 +330,32 @@ static void music_on(void) {
     if (n == AA_SOURCE) { media_on(); return; }
     if (n > 5) return;                                                          /* a call or the like: it could not be put back */
     voice_off(); sayn(TR("sorgente audio di prima", "sound source before"), n);
-    src_old = n; key_max = 4; if (unit_source_key()) { key_n = 1; key_at = now(); } else music_direct();
+    src_old = n; cover_on(); keys_go(n, 700);
 }
 /* The source key goes from one source to the next, so it may take more than one press. Without the phone connected over Bluetooth the menu never gets there: then without the menu,
- * and once more half a minute later, because after switching on Bluetooth takes longer than Android Auto */
+ * and once more half a minute later, because after switching on Bluetooth takes longer than Android Auto.
+ * key_n: presses so far + 1 */
+static int keys_step(int n) {                                                   /* 1: that is the source, -1: once around without it, or the menu does nothing. key_at: last press, or the time of the first one */
+    u32 t = now(); static u32 moved_at;
+    if (key_n == 1 && (i32)(t - key_at) < 0) return 0;
+    if (n == AA_SOURCE) return 1;
+    if (n != key_was) { key_was = n; key_moved = 1; moved_at = t; if (n == src_old) return -1; }
+    if (key_n == 1 ? 0 : key_moved ? t - moved_at < 500 : t - key_at < 2200) return 0;            /* a source that has changed may need a moment; one that has not may still be at it: too early a press would jump over the right one */
+    if (key_n > KEYS || !unit_source_key()) return -1;
+    key_n++; key_at = t; key_moved = 0; return 0;
+}
 static void keys(void) {
-    int n;
+    int n, k;
     if (key_n) {
-        n = source_now();
-        if (n == AA_SOURCE) { sayn(TR("sorgente cambiata dal menu, pressioni", "source changed by the menu, presses"), key_n); key_n = 0; synced = 1; src_set = 1; src_at = now(); src_was = n; }
-        else if (n > 5) key_n = 0;                                              /* a call: leave it */
-        else if (now() - key_at > 1600) { if (key_n < key_max && !(key_n == 3 && n == src_old) && unit_source_key()) { key_n++; key_at = now(); } else { key_n = 0; music_direct(); } }
-    } else if (retry_at && now() - retry_at > 30000) {
+        n = source_now(); if (n > 5 || n < 0) { key_n = 0; cover_off(); return; }   /* a call: leave it */
+        if (mic_on) return;                                                     /* the assistant first */
+        k = keys_step(n); if (!k) return;
+        if (k > 0) { sayn(TR("sorgente cambiata dal menu, pressioni", "source changed by the menu, presses"), key_n - 1); synced = 1; src_set = 1; src_at = now(); src_was = n; }
+        else { sayn(TR("il menu non arriva al Bluetooth, pressioni", "the menu does not get to Bluetooth, presses"), key_n - 1); music_direct(); }
+        key_n = 0;
+    } else if (retry_at && now() - retry_at > 30000 && !mic_on && !voice) {
         retry_at = 0;
-        if (src_set && !synced && source_now() == AA_SOURCE && src_old <= 5 && unit_tell(UNIT_SOURCE, src_old)) { src_was = src_old; src_at = 0; key_n = 1; key_max = 3; key_at = now() - 800; }
+        if (src_set && !synced && source_now() == AA_SOURCE && src_old <= 5) { cover_on(); Sleep(cover ? 700 : 0); if (unit_tell(UNIT_SOURCE, src_old)) { src_was = src_old; src_at = 0; keys_go(src_old, 2000); } else cover_off(); }
     }
 }
 static void sources(void) {
@@ -345,17 +365,18 @@ static void sources(void) {
     if (k < asked) asked = k;                                                  /* a new conversation counts from 0 */
     if (k != asked || (st & 1)) { asked = k; if (!src_at && !key_n) music_on(); }
     keys();
-    if (src_at && now() - src_at > 1500) { src_at = 0; media_on(); }
+    if (src_at && now() - src_at > 1500) { src_at = 0; media_on(); cover_off(); }
+    if (cover && (mic_on || now() - cover_at > 30000)) cover_off();                /* the assistant takes its place; and never for ever */
     if (!src_at && now() - src_look > 300) {
         src_look = now(); n = source_now();
-        if (src_was == AA_SOURCE && n >= 0 && n != AA_SOURCE) { sayn(TR("scelta un'altra sorgente", "another source was chosen"), n); src_set = 0; if (n <= 5 && aa && !over) aap_music_lost(aa); }
+        if (src_was == AA_SOURCE && !key_n && n >= 0 && n != AA_SOURCE) { sayn(TR("scelta un'altra sorgente", "another source was chosen"), n); src_set = 0; if (n <= 5 && aa && !over) aap_music_lost(aa); }
         src_was = n;
     }
     if (mic_on && voice) voice_off();                                           /* the assistant takes the place of the directions */
     if (mic_off_at && !mic_on && !mic_hold()) { mic_off_at = 0; may_speak = 1; if (src_was == AA_SOURCE) media_on(); }
     if (talk && !mic_hold()) {
         talk = 0;
-        if (mic_on || src_was == AA_SOURCE || src_was < 0 || src_was > 5) may_speak = 1;
+        if (mic_on || cover || src_was == AA_SOURCE || src_was < 0 || src_was > 5) may_speak = 1;
         else if (!voice) { media_on(); if (unit_tell(UNIT_VOICE, 1)) { voice = 1; voice_at = now(); if (told++ < 20) sayn(TR("voce sopra la sorgente", "voice over the source"), src_was); } else may_speak = 1; }
     }
     if (voice) {
@@ -365,13 +386,16 @@ static void sources(void) {
     }
 }
 static void source_back(void) {                                                 /* only if it is still the one we chose: the driver may have picked another */
-    int n; voice_off(); n = source_now(); if (!src_set) return; src_set = 0; sayn(TR("sorgente audio alla fine", "sound source at the end"), n);
-    if (synced && n == AA_SOURCE && src_old <= 5) {                             /* the menu again, or it would believe in Bluetooth from now on */
-        int i, k; for (i = 0; i < 4 && n != src_old && n <= 5 && unit_source_key(); i++) for (k = 0; k < 16; k++) { int m; Sleep(100); m = source_now(); if (m != n) { n = m; Sleep(500); break; } }
-        if (n == src_old) { sayn(TR("sorgente rimessa dal menu", "source put back by the menu"), n); return; }
-        if (n >= 0 && n <= 5) n = AA_SOURCE;
+    int n, done = 0; voice_off(); n = source_now(); key_n = 0; if (!src_set) { cover_off(); return; } src_set = 0; sayn(TR("sorgente audio alla fine", "sound source at the end"), n);
+    if (n == AA_SOURCE && src_old <= 5) {
+        cover_on(); if (cover) Sleep(300);                                      /* on the way back, too, the sources in between are not heard */
+        if (synced) {                                                           /* the menu again, or it would believe in Bluetooth from now on */
+            int i, k; for (i = 0; i < KEYS && n != src_old && n >= 0 && n <= 5 && unit_source_key(); i++) for (k = 0; k < 20; k++) { int m; Sleep(100); m = source_now(); if (m != n) { n = m; Sleep(500); break; } }
+            if (n == src_old) { sayn(TR("sorgente rimessa dal menu", "source put back by the menu"), n); done = 1; }
+        }
+        if (!done && n >= 0 && n <= 5 && unit_tell(UNIT_SOURCE, src_old)) { sayn(TR("sorgente audio rimessa", "sound source put back"), src_old); Sleep(300); }
     }
-    if (n == AA_SOURCE && src_old <= 5 && unit_tell(UNIT_SOURCE, src_old)) sayn(TR("sorgente audio rimessa", "sound source put back"), src_old);
+    cover_off();
 }
 /* ---------------------------------------------------------------- the microphone
  * Sound input 1 delivers the microphone only while the unit has it switched on: during a call, or for the assistant of a phone. The menu asks for the second with one message when

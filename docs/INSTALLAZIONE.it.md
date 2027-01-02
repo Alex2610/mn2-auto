@@ -1,6 +1,6 @@
 # Android Auto + CarPlay: installazione
 
-Versione 3 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
+Versione 4 di prova, per Renault MediaNav Evolution con software **9.1.3**. **Solo ad auto ferma**, con il motore acceso o un caricatore collegato.
 
 ## Preparare la chiavetta
 
