@@ -6,17 +6,25 @@ Per l'autoradio Renault MediaNav Evolution, software 9.1.3 (Windows CE 6, MIPS, 
 
 **Sperimentale, provato su una sola auto.** Solo ad auto ferma: leggi [SAFETY.md](docs/SAFETY.md) (in inglese).
 
-| Parte | Stato, 1 gennaio 2027 |
+| Parte | Stato, 2 gennaio 2027 |
 |---|---|
 | CarPlay: schermo e tocco | Funziona in auto |
 | CarPlay: musica dalle casse | Funziona in auto |
 | CarPlay: microfono per Siri | In auto si accendeva, ma arrivava metà della voce. Corretto, provato solo nell'emulatore |
 | CarPlay: chiamate | Da provare bene in auto |
-| Android Auto | Programma della versione 24 dev, non cambiato. Funziona in auto con il suo installatore |
+| Android Auto: immagine, tocco, musica, indicazioni sopra la radio, tasti sorgente e cambio brano al volante | Funziona in auto |
+| Android Auto: microfono per l'assistente | Funziona in auto, provato per poco tempo |
+| Android Auto: ripresa quando il collegamento cade | Vista in auto |
 | Android Auto senza debug USB | Funziona in auto |
 | Android Auto: cambio di sorgente senza sentire quelle in mezzo | Nuovo nella versione 4, provato solo nell'emulatore |
 | Installatore unico, pulsante unico, avvio al collegamento, ripresa di CarPlay | Funzionano in auto |
 | I due driver USB caricati insieme | Funziona in auto |
+
+**Usa un buon cavo dati, corto.** Con un cavo l'autoradio spegneva la porta USB per un errore, dopo un tempo tra uno e cinquanta secondi (stato della porta `0501` invece di `0503` in `aa_report.txt`). Con un altro cavo non si è visto.
+
+**Che cosa manca ancora:** una sessione di almeno 30 minuti con un rapporto; le chiamate con Android Auto o CarPlay aperto, provate bene; lo stato di guida reale dell'auto. Ad Android Auto viene detto sempre che l'auto è ferma, quindi non applica i suoi limiti alla guida: usalo solo da fermo.
+
+Questo è il progetto che viene sviluppato. Android Auto da solo ([window-ce-mips-carplay-starter](https://github.com/Alex2610/window-ce-mips-carplay-starter/tree/android-auto)) resta com'è; la sua [pagina](https://github.com/Alex2610/window-ce-mips-carplay-starter/blob/android-auto-dev/docs/ANDROID_AUTO.it.md) spiega ancora come funziona la parte Android Auto.
 
 ## Installare
 

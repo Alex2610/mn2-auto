@@ -6,17 +6,25 @@ For the Renault MediaNav Evolution head unit, software 9.1.3 (Windows CE 6, MIPS
 
 **Experimental, tried in one car only.** Only while parked: read [SAFETY.md](docs/SAFETY.md).
 
-| Part | State, 1 January 2027 |
+| Part | State, 2 January 2027 |
 |---|---|
 | CarPlay: screen and touch | Works in the car |
 | CarPlay: music from the speakers | Works in the car |
 | CarPlay: microphone for Siri | Went on in the car, but half of the speech was missing. Corrected, tried in the emulator only |
 | CarPlay: calls | Not properly tried in the car |
-| Android Auto | The program of version 24 dev, unchanged. Works in the car with its own installer |
+| Android Auto: picture, touch, music, directions over the radio, source and track keys on the steering wheel | Works in the car |
+| Android Auto: microphone for the assistant | Works in the car, tried briefly |
+| Android Auto: taking the connection up again when it breaks | Seen in the car |
 | Android Auto without USB debugging | Works in the car |
 | Android Auto: changing the source without hearing those in between | New in version 4, tried in the emulator only |
 | Common installer, common button, start on plugging in, taking CarPlay up again | Work in the car |
 | Both USB drivers loaded together | Works in the car |
+
+**Use a good, short data cable.** With one cable the unit switched its USB port off after an error, after one to fifty seconds (port status `0501` instead of `0503` in `aa_report.txt`). With another cable this was not seen.
+
+**Still missing:** a session of 30 minutes or more with a report; calls with Android Auto or CarPlay open, tried properly; the real driving state of the car. Android Auto is always told that the car is parked, so it does not apply its limits for driving: only use it while parked.
+
+This is the project that is being developed. Android Auto alone ([window-ce-mips-carplay-starter](https://github.com/Alex2610/window-ce-mips-carplay-starter/tree/android-auto)) stays as it is; its [page](https://github.com/Alex2610/window-ce-mips-carplay-starter/blob/android-auto-dev/docs/ANDROID_AUTO.md) still explains how the Android Auto part works.
 
 `./pacchetto.sh` builds everything and prepares the files for the stick (needs a clang with MIPS, on macOS `brew install llvm`). Then follow the [guide](docs/INSTALL.md). The installer asks for the language, English or Italian. Android Auto needs `aa_cert.pem` and `aa_key.pem`, which are **not in here** and must not be added. Tests on a computer: `cp/test/test_*.py`.
 
